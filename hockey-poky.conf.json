@@ -1,26 +1,26 @@
 {
     "version": "1.0",
-    "description": "Hockey Pokey (wrynose)",
+    "description": "Hockey Pokey (wrynose 6.0.5)",
     "sources": {
         "bitbake": {
             "git-remote": {
                 "uri": "https://git.openembedded.org/bitbake",
                 "branch": "2.18",
-                "rev": "51fd94a67fa17650a9ff623492005972bbc7d26f"
+                "rev": "6e260eb6ab1631607ea414d9ff8ede1155faa5d9"
             }
         },
         "openembedded-core": {
             "git-remote": {
                 "uri": "https://git.openembedded.org/openembedded-core",
                 "branch": "wrynose",
-                "rev": "0f03c732a0a2d0506b41b1abe60b3f368b2300dc"
+                "rev": "16a03ed6c2db2fa1d7edac4f288a74958a00eb9f"
             }
         },
         "meta-yocto": {
             "git-remote": {
                 "uri": "https://git.yoctoproject.org/meta-yocto",
                 "branch": "wrynose",
-                "rev": "7c25b11156553145fa6b241a2d4f65d94438f804"
+                "rev": "e941c69844c28fc40c4f149251f7281207525abe"
             }
         }
     },
