@@ -6,7 +6,7 @@
 set -e
 
 if [ $# -ne 1 ]; then
-    echo "Usage: $0 <config>   (e.g. qemuarm64, qemuarm)" >&2
+    echo "Usage: $0 <config>   (e.g. qemuarm64, qemuarm, bbb)" >&2
     exit 1
 fi
 

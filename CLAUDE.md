@@ -20,9 +20,9 @@ bash -c '. /workspace/yocto-hockey-poky/bitbake-builds/<build>/build/init-build-
 ```
 
 - Pick `<build>` from `ls bitbake-builds/` (e.g. `hockey-qemuarm64`,
-  `hockey-qemuarm`). If exactly one exists, use it. If more than one exists
-  and the user hasn't said which, ask. If none exists, ask before running
-  `./setup.sh <config>`.
+  `hockey-qemuarm`, `hockey-bbb`). If exactly one exists, use it. If more than
+  one exists and the user hasn't said which, ask. If none exists, ask before
+  running `./setup.sh <config>`.
 - `init-build-env` changes into the build directory, so paths after it are
   relative to `bitbake-builds/<build>/build`.
 - `DL_DIR` and `SSTATE_DIR` come from the container environment (shared
@@ -54,3 +54,11 @@ Useful commands (all after sourcing as above):
 
 `runqemu slirp nographic` takes over the terminal and waits for a login, so do
 not run it from the Bash tool. Ask the user to run it in a BitBake terminal.
+
+## BeagleBone Black
+
+The `bbb` config (`MACHINE = "beaglebone-yocto"`) targets real hardware. Its
+SD card image is
+`tmp/deploy/images/beaglebone-yocto/<image>-beaglebone-yocto.rootfs.wic.zst`.
+Do not write it to a device yourself; the user flashes it from the host (see
+`README.md`). The `:qemuall` overrides in `meta-hockey` do not apply to it.

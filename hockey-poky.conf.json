@@ -71,6 +71,15 @@
                             "machine/qemuarm"
                         ],
                         "setup-dir-name": "-qemuarm"
+                    },
+                    {
+                        "name": "bbb",
+                        "description": "Beaglebone Black",
+                        "oe-fragments": [
+                            "distro/poky",
+                            "machine/beaglebone-yocto"
+                        ],
+                        "setup-dir-name": "-bbb"
                     }
                 ]
             }
