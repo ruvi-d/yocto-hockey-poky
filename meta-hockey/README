@@ -58,12 +58,14 @@ up automatically. The layer currently has:
       the eMMC. Deploy only.
   recipes-kernel/linux/linux-yocto-flasher_6.18.bb
       The flasher's kernel: linux-yocto for beaglebone-yocto plus
-      flasher.cfg (USR0-3 LEDs, and the built-in network, initramfs and
-      eMMC support the flasher needs). A second kernel recipe
+      flasher.cfg (USR0-3 LEDs, the built-in console, network, initramfs
+      and eMMC support the flasher needs, and the kernel feeding the
+      watchdog the recovery U-Boot starts). A second kernel recipe
       (KERNEL_PACKAGE_NAME = "flasher-kernel"), so none of this touches the
       production kernel. Deploy only, to ${DEPLOY_DIR_IMAGE}/flasher-kernel/.
   recipes-core/images/bbb-flasher-initramfs.bb
-      busybox + zstd initramfs (cpio.zst) for that flasher.
+      busybox + zstd initramfs (cpio.zst) for that flasher. It drops the
+      zstd package's pzstd and the libstdc++ only pzstd needs.
   recipes-core/bbb-flasher-init/bbb-flasher-init_1.0.bb
       Its /init: fetches the flash script named by bbbflash.url= over HTTP
       and runs it.

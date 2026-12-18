@@ -3,9 +3,11 @@
 # oelint-adv cannot follow into another layer.
 SUMMARY = "BBB recovery U-Boot for network eMMC flashing"
 DESCRIPTION = "U-Boot loaded to RAM by snagrecover over USB. It fetches \
-               netflash.scr over DHCP/TFTP and runs it to write the eMMC. It is only \
-               deployed, under u-boot-recovery/, and never installed in an \
-               image. bbb-recovery copies it into bbb-recovery/recovery/."
+               netflash.scr over DHCP/TFTP and runs it, which boots the \
+               flasher (linux-yocto-flasher + bbb-flasher-initramfs) to write \
+               the eMMC. It is only deployed, under u-boot-recovery/, and never \
+               installed in an image. bbb-recovery copies it into \
+               bbb-recovery/recovery/."
 
 # oelint-adv cannot resolve this path, which is in openembedded-core.
 # nooelint: oelint.file.requirenotfound

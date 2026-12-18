@@ -16,5 +16,5 @@ do_install() {
 }
 
 FILES:${PN} = "/init"
-# busybox: sh, wget, mount, dd, md5sum, sync, reboot. zstd: the image stream.
+# busybox: sh, wget, mount, dd, md5sum, stat, sync, reboot. zstd: the image
 RDEPENDS:${PN} = "busybox zstd"
