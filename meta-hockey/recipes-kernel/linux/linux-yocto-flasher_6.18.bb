@@ -1,5 +1,5 @@
-# nooelint: oelint.var.mandatoryvar.HOMEPAGE,oelint.var.mandatoryvar.LICENSE,oelint.var.mandatoryvar.SRC_URI
-# LICENSE, HOMEPAGE and SRC_URI come from the required upstream recipe, which
+# nooelint: oelint.var.mandatoryvar.HOMEPAGE,oelint.var.mandatoryvar.LICENSE
+# LICENSE and HOMEPAGE come from the required upstream recipe, which
 # oelint-adv cannot follow into another layer.
 SUMMARY = "Linux kernel for the BBB flasher"
 DESCRIPTION = "linux-yocto built with flasher.cfg, booted with \
@@ -13,9 +13,6 @@ DESCRIPTION = "linux-yocto built with flasher.cfg, booted with \
 # oelint-adv cannot resolve this path, which is in openembedded-core.
 # nooelint: oelint.file.requirenotfound
 require recipes-kernel/linux/linux-yocto_${PV}.bb
-
-# No devupstream variant (linux-yocto's BBCLASSEXTEND).
-BBCLASSEXTEND = ""
 
 # Not "kernel": kernel.bbclass then builds in this recipe's WORKDIR instead of
 # work-shared, and deploys to ${DEPLOY_DIR_IMAGE}/${KERNEL_PACKAGE_NAME}/, so
@@ -38,3 +35,6 @@ KMACHINE:beaglebone-yocto = "beaglebone"
 
 # Found in linux-yocto-flasher/ (${BPN}) by the default FILESPATH.
 SRC_URI += "file://flasher.cfg"
+
+# No devupstream variant (linux-yocto's BBCLASSEXTEND).
+BBCLASSEXTEND = ""

@@ -5,7 +5,7 @@ DESCRIPTION = "Mounts the kernel filesystems, fetches the flash script named \
                bbb-flasher-initramfs."
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"
-LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
+LIC_FILES_CHKSUM = "file://init;beginline=2;endline=2;md5=b2dccaa94b3629a08bfb4f983cad6f89"
 
 SRC_URI = "file://init"
 
@@ -15,6 +15,6 @@ do_install() {
     install -m 0755 ${S}/init ${D}/init
 }
 
-FILES:${PN} = "/init"
+FILES:${PN} += "/init"
 # busybox: sh, wget, mount, dd, md5sum, stat, sync, reboot. zstd: the image
 RDEPENDS:${PN} = "busybox zstd"

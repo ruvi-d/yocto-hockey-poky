@@ -46,7 +46,7 @@ up automatically. The layer currently has:
   recipes-bsp/u-boot/u-boot-recovery_2026.01.bb
       BeagleBone Black recovery U-Boot for network eMMC flashing. Deploy
       only, to ${DEPLOY_DIR_IMAGE}/u-boot-recovery/; part of bbb-recovery.
-  recipes-bsp/bbb-recovery/bbb-recovery.bb
+  recipes-bsp/bbb-recovery/bbb-recovery_1.0.bb
       The one target for https://github.com/ruvi-d/bbb-flasher
       ("bitbake bbb-recovery"), independent of any image. Builds the parts
       below and collects them into one folder,

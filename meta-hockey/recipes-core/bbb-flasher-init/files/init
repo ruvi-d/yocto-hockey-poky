@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: MIT
 # /init of the bbb-flasher initramfs (PID 1).
 #
 # The recovery U-Boot boots this kernel + initramfs from bbb-flasher's

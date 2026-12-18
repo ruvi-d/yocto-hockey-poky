@@ -1,3 +1,5 @@
+# nooelint: oelint.var.mandatoryvar.SRC_URI
+# Nothing to fetch: do_deploy only copies what other recipes deployed.
 SUMMARY = "BBB recovery files for bbb-flasher"
 DESCRIPTION = "Collects everything bbb-flasher needs to write an image to the \
                BeagleBone Black eMMC into one folder, bbb-recovery/ in the \
@@ -9,6 +11,9 @@ DESCRIPTION = "Collects everything bbb-flasher needs to write an image to the \
                image."
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"
+# With no sources there is no file of its own to checksum, so use the
+# common MIT text.
+# nooelint: oelint.var.licenseremotefile
 LIC_FILES_CHKSUM = "file://${COREBASE}/meta/COPYING.MIT;md5=3da9cfbcb788c80a0384361b4de20420"
 
 COMPATIBLE_MACHINE = "beaglebone-yocto"
