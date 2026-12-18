@@ -60,7 +60,9 @@ relies on that name to find the generated VS Code workspace.
   host directory, export `YOCTO_CACHE_DIR` in your host shell profile before
   starting VS Code, then rebuild the container. Inside the container the
   caches are at `/workspace/caches/{downloads,sstate-cache}` and reach bitbake
-  through the `DL_DIR` and `SSTATE_DIR` environment variables.
+  through the `DL_DIR` and `SSTATE_DIR` environment variables. bitbake-setup
+  also clones layers into the downloads cache: the image sets its `dl-dir`
+  setting in `~/.config/bitbake-setup/settings.conf`.
 
 ## Setup
 
