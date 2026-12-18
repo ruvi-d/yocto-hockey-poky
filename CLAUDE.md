@@ -59,6 +59,6 @@ not run it from the Bash tool. Ask the user to run it in a BitBake terminal.
 
 The `bbb` config (`MACHINE = "beaglebone-yocto"`) targets real hardware. Its
 images are in `tmp/deploy/images/beaglebone-yocto/`: `<image>-beaglebone-yocto.rootfs.wic.zst`
-for SD cards, and `core-image-minimal-beaglebone-yocto.rootfs.wic.gz` plus
-`recovery/` (the `u-boot-recovery` recipe) for flashing the eMMC over
-Ethernet with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).
+for SD cards, and the same `.wic.zst` plus `recovery/` (the `u-boot-recovery`
+and `bbb-flasher-boot` recipes) for flashing the eMMC over Ethernet with
+[bbb-flasher](https://github.com/ruvi-d/bbb-flasher).

@@ -47,9 +47,22 @@ up automatically. The layer currently has:
       BeagleBone Black recovery U-Boot for network eMMC flashing. Deploy
       only, to ${DEPLOY_DIR_IMAGE}/recovery/; used by
       https://github.com/ruvi-d/bbb-flasher.
+  recipes-bsp/bbb-flasher-boot/bbb-flasher-boot.bb
+      Deploy only: copies the kernel, am335x-boneblack.dtb and
+      bbb-flasher-initramfs to ${DEPLOY_DIR_IMAGE}/recovery/flasher/. The
+      recovery U-Boot boots them over TFTP to stream an image to the eMMC.
+  recipes-core/images/bbb-flasher-initramfs.bb
+      busybox + zstd initramfs (cpio.zst) for that flasher.
+  recipes-core/bbb-flasher-init/bbb-flasher-init_1.0.bb
+      Its /init: fetches the flash script named by bbbflash.url= over HTTP
+      and runs it.
   recipes-core/images/core-image-minimal.bbappend
-      Adds an SSH server (poky), and on beaglebone-yocto the wic.gz image
-      and the recovery U-Boot.
+      Adds an SSH server (poky), and on beaglebone-yocto builds the recovery
+      U-Boot and bbb-flasher-boot with the image.
+  recipes-kernel/linux/linux-yocto_%.bbappend
+      beaglebone-yocto only: enables the LED class, gpio-leds and the LED
+      triggers (bbb-leds.cfg), so the USR0-3 LEDs work, as the flasher's
+      status lights and as the usual activity LEDs.
   recipes-core/initscripts/initscripts_%.bbappend
       QEMU only: points /etc/resolv.conf at /proc/net/pnp.
   conf/fragments/qemu-serial-console.conf

@@ -134,13 +134,14 @@ header (J1) to watch it, at 115200 baud, for example with
 #### Flashing the eMMC over Ethernet
 
 `bitbake core-image-minimal` also builds what this needs (see
-`meta-hockey/recipes-bsp/u-boot/` and
+`meta-hockey/recipes-bsp/` and
 `meta-hockey/recipes-core/images/core-image-minimal.bbappend`):
 
 | File in `$DEPLOY` | Purpose |
 |---|---|
-| `core-image-minimal-beaglebone-yocto.rootfs.wic.gz` | The image. gzip, because U-Boot's `gzwrite` can't read zstd. |
+| `core-image-minimal-beaglebone-yocto.rootfs.wic.zst` | The image, the same file as for SD cards. |
 | `recovery/u-boot-spl.bin`, `recovery/u-boot.img` | Recovery U-Boot, loaded into RAM over USB. It is never written to the eMMC, and its console banner reads `2026.01-recovery`. |
+| `recovery/flasher/zImage`, `am335x-boneblack.dtb`, `initramfs.cpio.zst` | The flasher: the machine kernel with a small busybox initramfs. The recovery U-Boot boots it over TFTP, and it streams the image to the eMMC over HTTP. |
 
 Flashing itself is done on the host (not in the dev container, which has no
 USB or spare NIC) with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).

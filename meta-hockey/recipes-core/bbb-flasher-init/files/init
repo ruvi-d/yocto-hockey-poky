@@ -1,0 +1,75 @@
+#!/bin/sh
+# /init of the bbb-flasher initramfs (PID 1).
+#
+# The recovery U-Boot boots this kernel + initramfs from bbb-flasher's
+# netflash.scr, with the network already configured by the kernel (ip=...)
+# and these on the command line:
+#   bbbflash.url=http://<host>:<port>/flash-<crc>.sh   the flash script
+#   bbbflash.sysboot=<hex>                             SYSBOOT[4:0], read by U-Boot
+#
+# This fetches the flash script and runs it. The script does the real work
+# (stream the image to the eMMC, verify, report, reboot) and lives on the
+# host, so the flash logic changes without rebuilding this initramfs. The
+# script gets BBBFLASH_BASE (the URL's directory) in its environment.
+#
+# Never returns and never reboots on failure: it prints NETFLASH-FAIL,
+# reports to the host if it can, and halts with USR0 blinking (if the kernel
+# has LED support), so a board never boots a half-written eMMC.
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+export PATH
+
+mkdir -p /proc /sys /dev /tmp
+mount -t proc proc /proc
+mount -t sysfs sysfs /sys
+mount -t devtmpfs devtmpfs /dev 2>/dev/null
+
+URL=""
+for a in $(cat /proc/cmdline); do
+	case "$a" in
+	bbbflash.url=*) URL="${a#bbbflash.url=}" ;;
+	esac
+done
+BBBFLASH_BASE="${URL%/*}"
+export BBBFLASH_BASE
+
+# USR0..3 = beaglebone:green:{heartbeat,mmc0,usr2,usr3}; skipped when the
+# kernel has no LED class.
+led() {
+	f="/sys/class/leds/beaglebone:green:$1"
+	[ -d "$f" ] || return 0
+	echo none > "$f/trigger" 2>/dev/null
+	echo "$2" > "$f/brightness"
+}
+
+halt_fail() {
+	echo "netflash: $*"
+	echo "NETFLASH-FAIL"
+	if [ -n "$URL" ]; then
+		mac="$(cat /sys/class/net/eth0/address 2>/dev/null)"
+		msg="$(printf %s "$*" | tr -c 'A-Za-z0-9._:/(),-' '+')"
+		wget -q -T 10 -O /dev/null --post-data "result=FAIL&mac=$mac&msg=$msg" \
+			"$BBBFLASH_BASE/report" 2>/dev/null
+	fi
+	led mmc0 0; led usr2 0; led usr3 0
+	while :; do led heartbeat 1; sleep 1; led heartbeat 0; sleep 1; done
+}
+
+echo "netflash: flasher initramfs up"
+led heartbeat 1; led mmc0 0; led usr2 0; led usr3 0
+
+[ -n "$URL" ] || halt_fail "no bbbflash.url= on the kernel command line"
+
+# The kernel brought eth0 up before running us, but the server may be slow
+# to answer: retry for about a minute.
+n=0
+until wget -q -T 10 -O /tmp/flash.sh "$URL"; do
+	n=$((n + 1))
+	[ $n -lt 20 ] || halt_fail "could not fetch $URL"
+	echo "netflash: fetching $URL failed, retrying"
+	sleep 3
+done
+
+echo "netflash: running $URL"
+sh /tmp/flash.sh
+halt_fail "flash script exited with status $?"
