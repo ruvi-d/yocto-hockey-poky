@@ -1,27 +1,36 @@
+# nooelint: oelint.var.mandatoryvar.HOMEPAGE,oelint.var.mandatoryvar.LICENSE
+# LICENSE and HOMEPAGE come from the required upstream recipe, which
+# oelint-adv cannot follow into another layer.
 SUMMARY = "BBB recovery U-Boot for network eMMC flashing"
-DESCRIPTION = "U-Boot loaded to RAM by snagrecover (USB or UART). It fetches \
-netflash.scr over DHCP/TFTP and runs it to write the eMMC. It is only \
-deployed, under recovery/, and never installed in an image."
+DESCRIPTION = "U-Boot loaded to RAM by snagrecover over USB. It fetches \
+               netflash.scr over DHCP/TFTP and runs it to write the eMMC. It is only \
+               deployed, under recovery/, and never installed in an image."
 
+# oelint-adv cannot resolve this path, which is in openembedded-core.
+# nooelint: oelint.file.requirenotfound
 require recipes-bsp/u-boot/u-boot_${PV}.bb
 
-# Upstream u-boot_${PV}.bb patches live next to that recipe.
-FILESEXTRAPATHS:prepend := "${COREBASE}/meta/recipes-bsp/u-boot/files:"
-
-# Deploy-only: do not compete with u-boot for virtual/bootloader, and install
-# and package nothing, so its /boot files never clash with u-boot's in a
-# sysroot or an image.
+# Deploy-only: do not compete with u-boot for virtual/bootloader.
 PROVIDES = ""
-PACKAGES = ""
-RDEPENDS:${PN} = ""
-SYSROOT_DIRS:remove = "/boot"
-do_install() {
-    :
-}
+
+SRC_URI += "file://recovery.cfg"
+
+# The patches in u-boot_${PV}.bb's SRC_URI live next to that recipe, which is
+# in another layer, so this recipe has to add that directory to its search path.
+# nooelint: oelint.vars.fileextrapaths,oelint.vars.outofcontext
+FILESEXTRAPATHS:prepend := "${COREBASE}/meta/recipes-bsp/u-boot/files:"
 
 COMPATIBLE_MACHINE = "beaglebone-yocto"
 
-SRC_URI += "file://recovery.cfg"
+# Install and package nothing, so its /boot files never clash with u-boot's
+# in a sysroot or an image.
+PACKAGES = ""
+RDEPENDS:${PN} = ""
+SYSROOT_DIRS:remove = "/boot"
+
+do_install() {
+    :
+}
 
 # Deploy only what snagrecover needs, in a subdirectory, so the production
 # MLO and u-boot.img from the u-boot recipe are left alone.
