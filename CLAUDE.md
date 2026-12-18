@@ -58,7 +58,7 @@ not run it from the Bash tool. Ask the user to run it in a BitBake terminal.
 ## BeagleBone Black
 
 The `bbb` config (`MACHINE = "beaglebone-yocto"`) targets real hardware. Its
-SD card image is
-`tmp/deploy/images/beaglebone-yocto/<image>-beaglebone-yocto.rootfs.wic.zst`.
-Do not write it to a device yourself; the user flashes it from the host (see
-`README.md`). The `:qemuall` overrides in `meta-hockey` do not apply to it.
+images are in `tmp/deploy/images/beaglebone-yocto/`: `<image>-beaglebone-yocto.rootfs.wic.zst`
+for SD cards, and `core-image-minimal-beaglebone-yocto.rootfs.wic.gz` plus
+`recovery/` (the `u-boot-recovery` recipe) for flashing the eMMC over
+Ethernet with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).

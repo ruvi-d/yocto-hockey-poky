@@ -40,8 +40,20 @@ For other build setups, run from an initialized build environment:
 II. Misc
 ========
 
-The layer currently contains no recipes. Recipes should be added under
-recipes-*/<name>/ directories, which conf/layer.conf picks up automatically.
+Recipes go under recipes-*/<name>/ directories, which conf/layer.conf picks
+up automatically. The layer currently has:
+
+  recipes-bsp/u-boot/u-boot-recovery_2026.01.bb
+      BeagleBone Black recovery U-Boot for network eMMC flashing. Deploy
+      only, to ${DEPLOY_DIR_IMAGE}/recovery/; used by
+      https://github.com/ruvi-d/bbb-flasher.
+  recipes-core/images/core-image-minimal.bbappend
+      Adds an SSH server (poky), and on beaglebone-yocto the wic.gz image
+      and the recovery U-Boot.
+  recipes-core/initscripts/initscripts_%.bbappend
+      QEMU only: points /etc/resolv.conf at /proc/net/pnp.
+  conf/fragments/qemu-serial-console.conf
+      QEMU only: drops the hvc0 serial console.
 
 The layer is only compatible with the wrynose release series
 (LAYERSERIES_COMPAT_meta-hockey = "wrynose").

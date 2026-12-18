@@ -23,9 +23,8 @@ FILESEXTRAPATHS:prepend := "${COREBASE}/meta/recipes-bsp/u-boot/files:"
 COMPATIBLE_MACHINE = "beaglebone-yocto"
 
 # Install and package nothing, so its /boot files never clash with u-boot's
-# in a sysroot or an image.
-PACKAGES = ""
-RDEPENDS:${PN} = ""
+# in a sysroot or an image. nopackages drops the do_package* tasks.
+inherit nopackages
 SYSROOT_DIRS:remove = "/boot"
 
 do_install() {

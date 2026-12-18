@@ -122,8 +122,32 @@ Log in as `root` with no password. Exit QEMU with `Ctrl-a x`.
 
 ### BeagleBone Black
 
-The `bbb` build produces an SD card image in
-`bitbake-builds/hockey-bbb/build/tmp/deploy/images/beaglebone-yocto/`.
+The `bbb` build writes its output to
+`bitbake-builds/hockey-bbb/build/tmp/deploy/images/beaglebone-yocto/`
+(`$DEPLOY` below). There are two ways to get it onto a board: over Ethernet
+onto the eMMC (the usual way, no SD card), or on an SD card.
+
+Either way, connect a 3.3 V USB-to-serial adapter to the board's serial debug
+header (J1) to watch it, at 115200 baud, for example with
+`picocom -b 115200 /dev/ttyUSB0`. Log in as `root` with no password.
+
+#### Flashing the eMMC over Ethernet
+
+`bitbake core-image-minimal` also builds what this needs (see
+`meta-hockey/recipes-bsp/u-boot/` and
+`meta-hockey/recipes-core/images/core-image-minimal.bbappend`):
+
+| File in `$DEPLOY` | Purpose |
+|---|---|
+| `core-image-minimal-beaglebone-yocto.rootfs.wic.gz` | The image. gzip, because U-Boot's `gzwrite` can't read zstd. |
+| `recovery/u-boot-spl.bin`, `recovery/u-boot.img` | Recovery U-Boot, loaded into RAM over USB. It is never written to the eMMC, and its console banner reads `2026.01-recovery`. |
+
+Flashing itself is done on the host (not in the dev container, which has no
+USB or spare NIC) with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).
+Its README covers the host setup, staging a build from `$DEPLOY`, putting
+boards into recovery, and the LED and console messages.
+
+#### Booting from an SD card
 
 1. Write the image to an SD card with `bmaptool` (package `bmap-tools` on
    Debian and Ubuntu). Do this on the host, from the repo root: the container
@@ -141,12 +165,8 @@ The `bbb` build produces an SD card image in
    next to it. It writes only the blocks that hold data and verifies their
    checksums, so it is faster and safer than `dd`.
 
-2. Connect a 3.3 V USB-to-serial adapter to the board's serial debug header
-   (J1) and open it at 115200 baud, for example with
-   `picocom -b 115200 /dev/ttyUSB0`.
-3. Insert the card and hold the USER/BOOT button while applying power, so that
+2. Insert the card and hold the USER/BOOT button while applying power, so that
    the board boots from the SD card instead of its eMMC.
-4. Log in as `root` with no password.
 
 For more on the board, including how to make it always boot from the SD card,
 see `bitbake-builds/hockey-bbb/layers/meta-yocto/meta-yocto-bsp/README.hardware.md`.
