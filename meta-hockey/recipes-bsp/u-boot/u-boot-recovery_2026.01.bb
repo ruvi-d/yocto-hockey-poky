@@ -4,7 +4,8 @@
 SUMMARY = "BBB recovery U-Boot for network eMMC flashing"
 DESCRIPTION = "U-Boot loaded to RAM by snagrecover over USB. It fetches \
                netflash.scr over DHCP/TFTP and runs it to write the eMMC. It is only \
-               deployed, under recovery/, and never installed in an image."
+               deployed, under u-boot-recovery/, and never installed in an \
+               image. bbb-recovery copies it into bbb-recovery/recovery/."
 
 # oelint-adv cannot resolve this path, which is in openembedded-core.
 # nooelint: oelint.file.requirenotfound
@@ -34,7 +35,7 @@ do_install() {
 # Deploy only what snagrecover needs, in a subdirectory, so the production
 # MLO and u-boot.img from the u-boot recipe are left alone.
 do_deploy() {
-    install -d ${DEPLOYDIR}/recovery
-    install -m 0644 ${B}/spl/u-boot-spl.bin ${DEPLOYDIR}/recovery/u-boot-spl.bin
-    install -m 0644 ${B}/u-boot.img ${DEPLOYDIR}/recovery/u-boot.img
+    install -d ${DEPLOYDIR}/u-boot-recovery
+    install -m 0644 ${B}/spl/u-boot-spl.bin ${DEPLOYDIR}/u-boot-recovery/u-boot-spl.bin
+    install -m 0644 ${B}/u-boot.img ${DEPLOYDIR}/u-boot-recovery/u-boot.img
 }

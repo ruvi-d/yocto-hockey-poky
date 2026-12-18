@@ -2,7 +2,7 @@ SUMMARY = "BBB flasher initramfs"
 DESCRIPTION = "Small busybox initramfs that bbb-flasher's netflash.scr boots \
                with the flasher kernel (linux-yocto-flasher). Its /init \
                fetches a flash script from the host over HTTP, which streams \
-               the image onto the eMMC. Deployed under recovery/flasher/ by \
+               the image onto the eMMC. Copied into bbb-recovery/flasher/ by \
                bbb-recovery."
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"

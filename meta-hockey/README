@@ -45,14 +45,17 @@ up automatically. The layer currently has:
 
   recipes-bsp/u-boot/u-boot-recovery_2026.01.bb
       BeagleBone Black recovery U-Boot for network eMMC flashing. Deploy
-      only, to ${DEPLOY_DIR_IMAGE}/recovery/; used by
-      https://github.com/ruvi-d/bbb-flasher.
+      only, to ${DEPLOY_DIR_IMAGE}/u-boot-recovery/; part of bbb-recovery.
   recipes-bsp/bbb-recovery/bbb-recovery.bb
-      The one target for bbb-flasher ("bitbake bbb-recovery"), independent
-      of any image. Builds u-boot-recovery, and copies the flasher kernel,
-      am335x-boneblack.dtb and bbb-flasher-initramfs to
-      ${DEPLOY_DIR_IMAGE}/recovery/flasher/. The recovery U-Boot boots them
-      over TFTP to stream an image to the eMMC. Deploy only.
+      The one target for https://github.com/ruvi-d/bbb-flasher
+      ("bitbake bbb-recovery"), independent of any image. Builds the parts
+      below and collects them into one folder,
+      ${DEPLOY_DIR_IMAGE}/bbb-recovery/:
+        recovery/  u-boot-spl.bin, u-boot.img (u-boot-recovery)
+        flasher/   zImage (linux-yocto-flasher), am335x-boneblack.dtb,
+                   initramfs.cpio.zst (bbb-flasher-initramfs)
+      The recovery U-Boot boots the flasher over TFTP to stream an image to
+      the eMMC. Deploy only.
   recipes-kernel/linux/linux-yocto-flasher_6.18.bb
       The flasher's kernel: linux-yocto for beaglebone-yocto plus
       flasher.cfg (USR0-3 LEDs, and the built-in network, initramfs and

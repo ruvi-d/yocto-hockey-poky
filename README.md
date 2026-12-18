@@ -141,14 +141,19 @@ bitbake core-image-minimal   # or any other image
 bitbake bbb-recovery         # once; rebuilds only when the flasher changes
 ```
 
-| File in `$DEPLOY` | Purpose |
+bbb-flasher takes two things from `$DEPLOY`: the image, and the
+`bbb-recovery/` folder.
+
+| In `$DEPLOY` | Purpose |
 |---|---|
 | `<image>-beaglebone-yocto.rootfs.wic.zst` | The image, the same file as for SD cards. |
-| `recovery/u-boot-spl.bin`, `recovery/u-boot.img` | Recovery U-Boot, loaded into RAM over USB. It is never written to the eMMC, and its console banner reads `2026.01-recovery`. |
-| `recovery/flasher/zImage`, `am335x-boneblack.dtb`, `initramfs.cpio.zst` | The flasher: its own kernel (`linux-yocto-flasher`, banner `-yocto-flasher`) with a small busybox initramfs. The recovery U-Boot boots it over TFTP, and it streams the image to the eMMC over HTTP. |
+| `bbb-recovery/recovery/u-boot-spl.bin`, `u-boot.img` | Recovery U-Boot, loaded into RAM over USB. It is never written to the eMMC, and its console banner reads `2026.01-recovery`. |
+| `bbb-recovery/flasher/zImage`, `am335x-boneblack.dtb`, `initramfs.cpio.zst` | The flasher: its own kernel (`linux-yocto-flasher`, banner `-yocto-flasher`) with a small busybox initramfs. The recovery U-Boot boots it over TFTP, and it streams the image to the eMMC over HTTP. |
 
 The recipes are `bbb-recovery` and what it pulls in, under
-`meta-hockey/recipes-bsp/`, `recipes-kernel/` and `recipes-core/`.
+`meta-hockey/recipes-bsp/`, `recipes-kernel/` and `recipes-core/`. The parts
+are also deployed on their own (`u-boot-recovery/`, `flasher-kernel/`,
+`bbb-flasher-initramfs-*`), but `bbb-recovery/` is the folder to use.
 
 Flashing itself is done on the host (not in the dev container, which has no
 USB or spare NIC) with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).

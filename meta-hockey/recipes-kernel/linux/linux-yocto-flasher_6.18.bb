@@ -8,7 +8,7 @@ DESCRIPTION = "linux-yocto built with flasher.cfg, booted with \
                built-in network and eMMC) stays out of the production kernel \
                and the flasher does not change when that kernel does. Deploy \
                only, to ${DEPLOY_DIR_IMAGE}/flasher-kernel/; bbb-recovery \
-               copies it into recovery/flasher/."
+               copies it into bbb-recovery/flasher/."
 
 # oelint-adv cannot resolve this path, which is in openembedded-core.
 # nooelint: oelint.file.requirenotfound
