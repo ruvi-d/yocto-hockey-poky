@@ -1,8 +1,9 @@
 SUMMARY = "BBB flasher initramfs"
 DESCRIPTION = "Small busybox initramfs that bbb-flasher's netflash.scr boots \
-               with the machine kernel. Its /init fetches a flash script from \
-               the host over HTTP, which streams the image onto the eMMC. \
-               Deployed under recovery/flasher/ by bbb-flasher-boot."
+               with the flasher kernel (linux-yocto-flasher). Its /init \
+               fetches a flash script from the host over HTTP, which streams \
+               the image onto the eMMC. Deployed under recovery/flasher/ by \
+               bbb-recovery."
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"
 
@@ -15,14 +16,11 @@ IMAGE_LINGUAS = ""
 PACKAGE_EXCLUDE = "kernel-image-*"
 NO_RECOMMENDATIONS = "1"
 
-# The kernel (linux-yocto) has RD_ZSTD; U-Boot passes it as a raw initrd.
+# The kernel (linux-yocto-flasher) has RD_ZSTD; U-Boot passes it as a raw initrd.
 IMAGE_FSTYPES = "cpio.zst"
 # Link name bbb-flasher-initramfs-${MACHINE}.cpio.zst, without ".rootfs".
 IMAGE_NAME_SUFFIX = ""
 
 inherit core-image
-
-IMAGE_ROOTFS_SIZE = "8192"
-IMAGE_ROOTFS_EXTRA_SPACE = "0"
 
 COMPATIBLE_MACHINE = "beaglebone-yocto"

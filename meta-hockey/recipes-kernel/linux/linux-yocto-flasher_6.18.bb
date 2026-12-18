@@ -1,0 +1,40 @@
+# nooelint: oelint.var.mandatoryvar.HOMEPAGE,oelint.var.mandatoryvar.LICENSE,oelint.var.mandatoryvar.SRC_URI
+# LICENSE, HOMEPAGE and SRC_URI come from the required upstream recipe, which
+# oelint-adv cannot follow into another layer.
+SUMMARY = "Linux kernel for the BBB flasher"
+DESCRIPTION = "linux-yocto built with flasher.cfg, booted with \
+               bbb-flasher-initramfs to write the eMMC. A second kernel next \
+               to the production one, so that the flasher's config (LEDs, \
+               built-in network and eMMC) stays out of the production kernel \
+               and the flasher does not change when that kernel does. Deploy \
+               only, to ${DEPLOY_DIR_IMAGE}/flasher-kernel/; bbb-recovery \
+               copies it into recovery/flasher/."
+
+# oelint-adv cannot resolve this path, which is in openembedded-core.
+# nooelint: oelint.file.requirenotfound
+require recipes-kernel/linux/linux-yocto_${PV}.bb
+
+# No devupstream variant (linux-yocto's BBCLASSEXTEND).
+BBCLASSEXTEND = ""
+
+# Not "kernel": kernel.bbclass then builds in this recipe's WORKDIR instead of
+# work-shared, and deploys to ${DEPLOY_DIR_IMAGE}/${KERNEL_PACKAGE_NAME}/, so
+# this never clashes with the production kernel.
+KERNEL_PACKAGE_NAME = "flasher-kernel"
+# Never a candidate for the machine's kernel.
+PROVIDES:remove = "virtual/kernel"
+
+# Install in no image: no packages, no module tarball.
+inherit nopackages
+MODULE_TARBALL_DEPLOY = "0"
+
+# uname -r and the boot banner tell it apart from the production kernel.
+LINUX_VERSION_EXTENSION = "-yocto-flasher"
+
+COMPATIBLE_MACHINE = "beaglebone-yocto"
+# From meta-yocto-bsp's linux-yocto_6.18.bbappend, which applies only to
+# linux-yocto. Keep in step with it if it changes for beaglebone-yocto.
+KMACHINE:beaglebone-yocto = "beaglebone"
+
+# Found in linux-yocto-flasher/ (${BPN}) by the default FILESPATH.
+SRC_URI += "file://flasher.cfg"
