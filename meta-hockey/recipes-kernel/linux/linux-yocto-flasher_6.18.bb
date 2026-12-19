@@ -16,8 +16,11 @@ require recipes-kernel/linux/linux-yocto_${PV}.bb
 
 # Not "kernel": kernel.bbclass then builds in this recipe's WORKDIR instead of
 # work-shared, and deploys to ${DEPLOY_DIR_IMAGE}/${KERNEL_PACKAGE_NAME}/, so
-# this never clashes with the production kernel.
+# this never clashes with the production kernel. bbb-recovery's
+# FLASHER_KERNEL_DIR uses this name: keep the two in step.
 KERNEL_PACKAGE_NAME = "flasher-kernel"
+# bbb-recovery copies zImage, whatever the machine's KERNEL_IMAGETYPE.
+KERNEL_IMAGETYPE = "zImage"
 # Never a candidate for the machine's kernel.
 PROVIDES:remove = "virtual/kernel"
 

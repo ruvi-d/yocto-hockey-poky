@@ -6,9 +6,7 @@ DESCRIPTION = "Collects everything bbb-flasher needs to write an image to the \
                deploy directory: the recovery U-Boot (u-boot-recovery) in \
                recovery/, and the flasher kernel (linux-yocto-flasher), the \
                BeagleBone Black device tree and bbb-flasher-initramfs in \
-               flasher/. It does not depend on any image: bbb-flasher can \
-               write any image's wic.zst. Deploy only, never installed in an \
-               image."
+               flasher/. Deploy only, never installed in an image."
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"
 # With no sources there is no file of its own to checksum, so use the
@@ -28,7 +26,7 @@ do_install[noexec] = "1"
 
 # Where the parts are deployed.
 UBOOT_RECOVERY_DIR = "${DEPLOY_DIR_IMAGE}/u-boot-recovery"
-# linux-yocto-flasher's KERNEL_PACKAGE_NAME.
+# linux-yocto-flasher's KERNEL_PACKAGE_NAME: keep the two in step.
 FLASHER_KERNEL_DIR = "${DEPLOY_DIR_IMAGE}/flasher-kernel"
 FLASHER_DTB = "am335x-boneblack.dtb"
 FLASHER_INITRAMFS = "bbb-flasher-initramfs-${MACHINE}.cpio.zst"
@@ -43,7 +41,8 @@ do_deploy() {
     install -d $out/recovery $out/flasher
     install -m 0644 ${UBOOT_RECOVERY_DIR}/u-boot-spl.bin $out/recovery/u-boot-spl.bin
     install -m 0644 ${UBOOT_RECOVERY_DIR}/u-boot.img $out/recovery/u-boot.img
-    install -m 0644 ${FLASHER_KERNEL_DIR}/${KERNEL_IMAGETYPE} $out/flasher/zImage
+    # linux-yocto-flasher pins KERNEL_IMAGETYPE to zImage.
+    install -m 0644 ${FLASHER_KERNEL_DIR}/zImage $out/flasher/zImage
     install -m 0644 ${FLASHER_KERNEL_DIR}/${FLASHER_DTB} $out/flasher/${FLASHER_DTB}
     install -m 0644 ${DEPLOY_DIR_IMAGE}/${FLASHER_INITRAMFS} $out/flasher/initramfs.cpio.zst
 }
@@ -53,4 +52,4 @@ do_deploy[depends] += " \
     bbb-flasher-initramfs:do_image_complete \
 "
 
-addtask deploy after do_compile before do_build
+addtask deploy after do_install before do_build
