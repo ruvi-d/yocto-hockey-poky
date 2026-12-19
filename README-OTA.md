@@ -1,8 +1,7 @@
 # OTA updates for the BeagleBone Black (`bbb-ota`)
 
 The `bbb-ota` build configuration adds over-the-air updates to the BeagleBone
-Black with [SWUpdate](https://sbabic.github.io/swupdate/). It is an
-experiment next to the plain `bbb` configuration, which it does not change.
+Black with [SWUpdate](https://sbabic.github.io/swupdate/).
 
 - **A/B root filesystems.** The update is written to the slot that is not
   running. The board switches to it only after the whole install has
@@ -16,10 +15,6 @@ experiment next to the plain `bbb` configuration, which it does not change.
   locally with `swupdate-client`. SWUpdate's web server is not built.
 - **An optional U-Boot update**, in a second bundle.
 - **sysvinit**, like the rest of the poky builds here.
-
-The hawkBit server and a bbb-flasher change that OTA needs are set up outside
-this repo. [docs/ota-hawkbit-and-flasher-plan.md](docs/ota-hawkbit-and-flasher-plan.md)
-describes both and the interface between them and the device.
 
 Contents:
 
@@ -296,10 +291,8 @@ Flash `hockey-ota-image-beaglebone-yocto.rootfs.wic.zst` to the eMMC with
 
 The U-Boot environment in the boot1 hardware partition **survives** a
 reflash, so a board that already ran OTA keeps its old `hockey_slot`,
-`upgrade_available` and `ustate`. Part B0 of
-[docs/ota-hawkbit-and-flasher-plan.md](docs/ota-hawkbit-and-flasher-plan.md)
-has bbb-flasher clear it. Until that is in, clear it by hand after
-reflashing such a board, either from Linux:
+`upgrade_available` and `ustate`. bbb-flasher has been updated to clear it.
+The instructions to do it manually are as follows.
 
 ```sh
 echo 0 > /sys/block/mmcblk1boot1/force_ro
@@ -400,10 +393,27 @@ rm /data/hockey-update-os-beaglebone-yocto.swu   # after the install, or after t
 ### Deploy through hawkBit
 
 1. Upload the `.swu` as the one artifact of a new software module, and put
-   the module into a distribution set (UI, or the Management API from CI).
-   The software module and distribution set types are set up as in Part B4
-   of [docs/ota-hawkbit-and-flasher-plan.md](docs/ota-hawkbit-and-flasher-plan.md).
+   the module into a distribution set (UI, or the Management API from CI):
+   1. create the software module, of type `os` for a `hockey-update-os`
+      bundle (root filesystem only) or `full` for a `hockey-update-full`
+      bundle (root filesystem and bootloader), so that a bootloader update
+      is visible as such;
+   2. upload the `.swu` as its only artifact. The file name must end in
+      `.swu`: the device skips any other artifact;
+   3. create a distribution set, of a type that takes exactly one module of
+      either type, containing the module.
+
+   Name and version the module and the set after `HOCKEY_OTA_VERSION` (for
+   example `0.2.0`), the version the device reports.
 2. Assign the distribution set to a target (`bbb-<mac>`) or start a rollout.
+   For a rollout, use groups with an error threshold, for example 1 device,
+   then 10%, then the rest, so it stops when a group's error rate exceeds the
+   threshold. Roll out `hockey-update-full` bundles more slowly, with a
+   smaller first group: the bootloader is not A/B, and a board whose
+   bootloader update fails cannot roll back and needs a reflash. Use the
+   `forced` or `soft` action type (the device installs at once with either),
+   and no maintenance window: outside one, the device closes the action as
+   a success ("Skipped Update") without installing anything.
 3. Within `HOCKEY_HAWKBIT_POLLDELAY` seconds (or the server's polling time),
    the device downloads and installs the bundle, reports "installed", and
    reboots.
@@ -561,4 +571,3 @@ All under `meta-hockey-ota/` unless noted.
 | `recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
 | `recipes-support/swupdate/` | SWUpdate `defconfig`. |
 | `recipes-core/busybox/`, `base-files/` | busybox `watchdog`; `/data` in fstab. |
-| `docs/ota-hawkbit-and-flasher-plan.md` (repo root) | hawkBit server and bbb-flasher work. |
