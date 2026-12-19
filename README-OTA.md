@@ -104,7 +104,7 @@ factory reflash.
   data the old one wrote; after a rollback, the old software must still read
   what the new one wrote. Version data formats and migrate them with care.
 - `/data` is mounted from `/etc/fstab` (`/dev/mmcblk1p4 /data ext4
-  defaults,noatime,nofail`), set up by the `base-files` bbappend.
+  defaults,noatime`), set up by the `base-files` bbappend.
 - On first boot, `hockey-grow-data` grows the partition and its file system
   to the end of the eMMC, once (marker file `/data/.hockey-grown`).
 - `/data/hockey/update-count` is written by the placeholder post-install
