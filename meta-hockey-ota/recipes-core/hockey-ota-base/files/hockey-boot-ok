@@ -10,10 +10,10 @@
 # Runs at S65, before swupdate (S70). See README-OTA.md.
 #
 # 1. Writes /run/sw-versions for SWUpdate: the SHA-256 of the bootloader
-#    files actually on the boot partition. The hockey-update bundle writes
-#    each of them only if its hash differs ("install-if-different"). Read
-#    from the partition, not fixed at build time, because a rootfs-only
-#    update or a rollback does not change the bootloader.
+#    files actually on the boot partition. The hockey-update-full bundle
+#    writes each of them only if its hash differs ("install-if-different").
+#    Read from the partition, not fixed at build time, because a
+#    hockey-update-os update or a rollback does not change the bootloader.
 # 2. Runs the health check (a placeholder: replace with the application's).
 # 3. On the first boot after an update (upgrade_available=1): if the check
 #    passed, confirms the update (upgrade_available=0, bootcount=0, and

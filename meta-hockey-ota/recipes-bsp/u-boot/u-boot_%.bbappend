@@ -16,6 +16,6 @@ SRC_URI:append:hockey-ota = " \
 "
 
 # Compile boot.cmd into boot.scr (mkimage -T script) and deploy it, for the
-# image's boot partition and for the hockey-update bundle.
+# image's boot partition and for the hockey-update-full bundle.
 UBOOT_ENV:hockey-ota = "boot"
 UBOOT_ENV_SUFFIX:hockey-ota = "scr"

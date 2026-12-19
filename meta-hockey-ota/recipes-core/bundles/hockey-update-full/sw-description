@@ -1,6 +1,6 @@
-/* sw-description of hockey-update: the rootfs for the inactive slot, and the
- * bootloader files on the boot partition, each only if it differs from the
- * one there (install-if-different, against /run/sw-versions from
+/* sw-description of hockey-update-full: the rootfs for the inactive slot,
+ * and the bootloader files on the boot partition, each only if it differs
+ * from the one there (install-if-different, against /run/sw-versions from
  * hockey-boot-ok). The bootloader is not A/B: see README-OTA.md.
  *
  * The recipe expands the BitBake variables and the hockey_sha256 calls.

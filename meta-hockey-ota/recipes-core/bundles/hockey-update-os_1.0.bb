@@ -2,6 +2,6 @@ SUMMARY = "BBB OTA bundle: rootfs only"
 DESCRIPTION = "Signed and encrypted .swu for SWUpdate: hockey-ota-image's \
                rootfs (with its kernel and device trees) for the inactive \
                slot. Leaves the bootloader alone. The usual bundle; \
-               hockey-update also carries the bootloader."
+               hockey-update-full also carries the bootloader."
 
 require hockey-update.inc

@@ -40,7 +40,7 @@ Contents:
 ```
  build host                         hawkBit server              BeagleBone Black
  ----------                         --------------              ----------------
- bitbake hockey-update-rootfs  -->  distribution set  <-- poll --  swupdate -u (suricatta)
+ bitbake hockey-update-os      -->  distribution set  <-- poll --  swupdate -u (suricatta)
    (signed, encrypted .swu)         (one .swu)        -- .swu -->    verify, decrypt,
                                                                      write inactive slot,
                                                                      run update-counter.lua,
@@ -52,8 +52,8 @@ Contents:
 | Part | What it does |
 |---|---|
 | `hockey-ota-image` | The factory image (`.wic.zst`) and the root filesystem that goes into bundles (`.ext4.zst`). core-image-minimal plus an SSH server, SWUpdate and the scripts below. |
-| `hockey-update-rootfs` | Bundle with the root filesystem only. Use it for routine updates. |
-| `hockey-update` | Bundle with the root filesystem **and** the bootloader (MLO, u-boot.img, boot.scr), each written only if it changed. See [section 8](#8-the-u-boot-update-option). |
+| `hockey-update-os` | Bundle with the root filesystem only. Use it for routine updates. |
+| `hockey-update-full` | Bundle with the root filesystem **and** the bootloader (MLO, u-boot.img, boot.scr), each written only if it changed. See [section 8](#8-the-u-boot-update-option). |
 | U-Boot (`boot.scr`) | Boots slot A or B and counts failed boots after an update. |
 | `hockey-boot-ok` | Init script: confirms a good boot after an update and starts the watchdog. |
 | `swupdate` | Daemon, started by sysvinit (`/etc/init.d/swupdate`). Polls hawkBit if a server is set, and takes local installs from `swupdate-client`. |
@@ -78,7 +78,7 @@ The eMMC (`/dev/mmcblk1` in Linux, `mmc 1` in U-Boot):
 
 | Partition | Label | FS | Size | Contents | Written by updates |
 |---|---|---|---|---|---|
-| `mmcblk1p1` | `boot` | vfat | 32 MiB | MLO, u-boot.img, boot.scr | Only by `hockey-update`, and only the files that changed |
+| `mmcblk1p1` | `boot` | vfat | 32 MiB | MLO, u-boot.img, boot.scr | Only by `hockey-update-full`, and only the files that changed |
 | `mmcblk1p2` | `rootfs_a` | ext4 | 1 GiB | Slot A | When running from B |
 | `mmcblk1p3` | `rootfs_b` | ext4 | 1 GiB | Slot B | When running from A |
 | `mmcblk1p4` | `data` | ext4 | 128 MiB, then grown | `/data` | Never |
@@ -164,7 +164,7 @@ image to the eMMC user area does not touch it.
    (`-H beaglebone-black:1.0`).
 2. It streams the root filesystem into the inactive slot, decompressing and
    decrypting on the way, and checks its SHA-256.
-3. `hockey-update` only: it writes MLO, u-boot.img and boot.scr where their
+3. `hockey-update-full` only: it writes MLO, u-boot.img and boot.scr where their
    hash differs from `/run/sw-versions`.
 4. It runs `update-counter.lua`, which increments `/data/hockey/update-count`.
    If the script fails, the update fails here, before the slot switch.
@@ -270,8 +270,8 @@ From a BitBake terminal of the `hockey-bbb-ota` workspace (or after sourcing
 
 ```sh
 bitbake hockey-ota-image       # factory image
-bitbake hockey-update-rootfs   # rootfs-only bundle
-bitbake hockey-update          # rootfs + bootloader bundle
+bitbake hockey-update-os       # rootfs-only bundle
+bitbake hockey-update-full     # rootfs + bootloader bundle
 bitbake bbb-recovery           # once, for bbb-flasher
 ```
 
@@ -283,8 +283,8 @@ enough after a change. The outputs are in
 |---|---|
 | `hockey-ota-image-beaglebone-yocto.rootfs.wic.zst` (+ `.wic.bmap`) | Factory image for the whole eMMC (or an SD card). |
 | `hockey-ota-image-beaglebone-yocto.rootfs.ext4.zst` | The root filesystem that goes into the bundles. |
-| `hockey-update-rootfs-beaglebone-yocto.swu` | Rootfs-only bundle (a link to the versioned file). |
-| `hockey-update-beaglebone-yocto.swu` | Rootfs + bootloader bundle. |
+| `hockey-update-os-beaglebone-yocto.swu` | Rootfs-only bundle (a link to the versioned file). |
+| `hockey-update-full-beaglebone-yocto.swu` | Rootfs + bootloader bundle. |
 | `MLO`, `u-boot.img`, `boot.scr` | The bootloader files. |
 | `bbb-recovery/` | For bbb-flasher. |
 
@@ -340,23 +340,23 @@ ps | grep swupdate                                    # with a hawkBit URL: swup
 3. Build the bundle:
 
    ```sh
-   bitbake hockey-update-rootfs   # or hockey-update, with the bootloader
+   bitbake hockey-update-os   # or hockey-update-full, with the bootloader
    ```
 
 4. The bundle is
-   `tmp/deploy/images/beaglebone-yocto/hockey-update-rootfs-beaglebone-yocto.swu`.
+   `tmp/deploy/images/beaglebone-yocto/hockey-update-os-beaglebone-yocto.swu`.
 
 ### Check a bundle on the build host
 
 A `.swu` is a cpio archive:
 
 ```sh
-cpio -it < hockey-update-rootfs-beaglebone-yocto.swu
+cpio -it < hockey-update-os-beaglebone-yocto.swu
 ```
 
 lists `sw-description` and `sw-description.sig` (the CMS signature) first,
 then `hockey-ota-image-beaglebone-yocto.rootfs.ext4.zst`, the bootloader files
-(`hockey-update` only) and `update-counter.lua`. All but the signature are
+(`hockey-update-full` only) and `update-counter.lua`. All but the signature are
 encrypted. To look inside, extract the bundle into an empty folder, decrypt
 `sw-description` with the build key, and check the signature, which covers
 the decrypted text:
@@ -364,7 +364,7 @@ the decrypted text:
 ```sh
 K=/path/to/yocto-hockey-poky/keys/hockey-ota
 mkdir swu && cd swu
-cpio -id < /path/to/hockey-update-rootfs-beaglebone-yocto.swu
+cpio -id < /path/to/hockey-update-os-beaglebone-yocto.swu
 openssl enc -d -aes-256-cbc -in sw-description -out sw-description.plain \
     -K "$(sed -n 's/^key=//p' $K/aes-build.key)" -iv "$(sed -n 's/^iv=//p' $K/aes-build.key)"
 openssl cms -verify -binary -inform DER -in sw-description.sig \
@@ -379,10 +379,10 @@ stored in the bundle (encrypted), and `ivt` is its IV.
 Copy the bundle to the board and install it through the running daemon:
 
 ```sh
-scp tmp/deploy/images/beaglebone-yocto/hockey-update-rootfs-beaglebone-yocto.swu root@<board>:/data/
+scp tmp/deploy/images/beaglebone-yocto/hockey-update-os-beaglebone-yocto.swu root@<board>:/data/
 ssh root@<board>
-swupdate-client -v -p /data/hockey-update-rootfs-beaglebone-yocto.swu
-rm /data/hockey-update-rootfs-beaglebone-yocto.swu   # after the install, or after the reboot
+swupdate-client -v -p /data/hockey-update-os-beaglebone-yocto.swu
+rm /data/hockey-update-os-beaglebone-yocto.swu   # after the install, or after the reboot
 ```
 
 - `swupdate-client` hands the bundle to the `swupdate` daemon, which already
@@ -439,15 +439,15 @@ or extend it with real migration steps. Things to know:
 
 ## 8. The U-Boot update option
 
-`hockey-update` adds MLO, u-boot.img and boot.scr to the bundle. Each one has
-`install-if-different`: SWUpdate compares its SHA-256 with the one in
+`hockey-update-full` adds MLO, u-boot.img and boot.scr to the bundle. Each
+one has `install-if-different`: SWUpdate compares its SHA-256 with the one in
 `/run/sw-versions` (read from the boot partition at boot) and writes only the
 files that changed. A bundle built without a bootloader change writes none of
 them. Each file is written with `atomic-install`: to a temporary file, then
 renamed over the old one.
 
 Use it only when the bootloader really needs to change, and use
-`hockey-update-rootfs` the rest of the time. The bootloader is **not** A/B:
+`hockey-update-os` the rest of the time. The bootloader is **not** A/B:
 
 - The AM335x boot ROM loads MLO from the boot partition and has no second
   copy to fall back to.
@@ -530,7 +530,7 @@ console.
 | Boot loop with no rollback | `upgrade_available` is not `1`, so U-Boot does not count boots. Stop U-Boot and run `setenv hockey_slot a; saveenv; boot` (or `b`). |
 | A bootloader update was skipped | It was the same as what is on the boot partition (`install-if-different`). Compare `/run/sw-versions` with `sha256sum` of the deployed files. |
 | hawkBit shows the action still running after the reboot | SWUpdate reports at its next start from `ustate`. Check that it runs in suricatta mode (`ps`), the URL, token and certificate in `/etc/swupdate.cfg`, and syslog for HTTP errors. |
-| Board does not boot at all after `hockey-update` | Bootloader broken: reflash with bbb-flasher ([section 8](#8-the-u-boot-update-option)). |
+| Board does not boot at all after `hockey-update-full` | Bootloader broken: reflash with bbb-flasher ([section 8](#8-the-u-boot-update-option)). |
 
 Reading and changing the environment:
 

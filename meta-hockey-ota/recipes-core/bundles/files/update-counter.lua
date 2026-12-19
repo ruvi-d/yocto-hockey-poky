@@ -1,10 +1,10 @@
 -- SPDX-License-Identifier: MIT
--- Post-install script of the hockey-update bundles: a placeholder. See
--- README-OTA.md.
+-- Post-install script of the hockey-update-os and hockey-update-full
+-- bundles: a placeholder.
 --
 -- SWUpdate runs postinst() after it has written the new slot (and, with
--- hockey-update, the bootloader), and before it switches slots in the U-Boot
--- environment. If it fails, the update fails and the board keeps booting the
+-- hockey-update-full, the bootloader), and before it switches slots in the
+-- U-Boot environment. If it fails, the update fails and the board keeps booting the
 -- running slot. This is where a migration of the shared data partition for
 -- the new software would go, for example of a database schema. For now it
 -- only counts the installs in /data/hockey/update-count.

@@ -69,7 +69,7 @@ fragment changes nothing in other images.
       image (.wic.zst, layout in beaglebone-yocto-ab.wks: boot, rootfs_a,
       rootfs_b, data) and the root filesystem for bundles (.ext4.zst).
   recipes-core/bundles/
-      hockey-update-rootfs (root filesystem) and hockey-update (root
+      hockey-update-os (root filesystem) and hockey-update-full (root
       filesystem and bootloader): signed, encrypted .swu bundles. Each has
       its own sw-description; update-counter.lua is the placeholder
       post-install script.

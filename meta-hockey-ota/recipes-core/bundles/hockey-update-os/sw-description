@@ -1,4 +1,4 @@
-/* sw-description of hockey-update-rootfs: the rootfs for the inactive slot
+/* sw-description of hockey-update-os: the rootfs for the inactive slot
  * only. The bootloader on the boot partition is left alone.
  *
  * The recipe expands the BitBake variables and the hockey_sha256 calls.

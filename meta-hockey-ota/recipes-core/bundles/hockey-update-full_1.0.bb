@@ -4,7 +4,7 @@ DESCRIPTION = "Signed and encrypted .swu for SWUpdate: hockey-ota-image's \
                boot.scr for the boot partition, each written only if it \
                differs from the one there. The bootloader is not A/B, so a \
                power cut while it is written can need bbb-flasher. Use \
-               hockey-update-rootfs when the bootloader has not changed."
+               hockey-update-os when the bootloader has not changed."
 
 require hockey-update.inc
 

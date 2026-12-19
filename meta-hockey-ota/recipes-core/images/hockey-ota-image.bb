@@ -4,8 +4,8 @@ DESCRIPTION = "core-image-minimal with an SSH server, plus SWUpdate and what \
                environment tools, the boot confirmation and data partition \
                scripts, and the keys that verify and decrypt the bundles. \
                Its .wic.zst is the factory image for the eMMC (bbb-flasher); \
-               its .ext4.zst is the rootfs the hockey-update bundles carry. \
-               See README-OTA.md."
+               its .ext4.zst is the rootfs the hockey-update-os and \
+               hockey-update-full bundles carry"
 LICENSE = "MIT"
 
 # oelint-adv cannot resolve this path, which is in openembedded-core.
