@@ -5,7 +5,8 @@ the repo layout and human setup steps.
 
 ## Where to make changes
 
-- Local customizations go in `meta-hockey/` (tracked).
+- Local customizations go in `meta-hockey/` (tracked); OTA (SWUpdate) ones go
+  in `meta-hockey-ota/`.
 - `bitbake-builds/` is generated and untracked. Do not edit the upstream layers
   under `bitbake-builds/*/layers/`; use a bbappend in `meta-hockey` instead.
 - Sources, layers and machines are defined in `hockey-poky.conf.json`.
@@ -50,6 +51,20 @@ Useful commands (all after sourcing as above):
 - Do not run `bitbake -c cleanall`, delete `tmp/`, or touch the shared caches
   without asking: the caches are shared by all builds.
 
+## Linting (oelint-adv)
+
+Run `oelint-adv <files>` from the repo root so it reads `.oelint.cfg`. Fix
+warnings where you can. When a warning is a false positive, or the code must
+stay as it is:
+
+- Suppress one line by putting this comment directly above it, preceded by a
+  comment that says why:
+  `# nooelint: <rule.id>[,<rule.id>]` (e.g. `oelint.vars.layerconf`).
+- For `oelint.vars.mispell.unknown` on a project variable (e.g. `HOCKEY_*`),
+  add the name to `variables/known` in `.oelint-constants.json` instead.
+- Suppress a rule everywhere only with `suppress` in `.oelint.cfg`, and only
+  when the user agrees.
+
 ## runqemu
 
 `runqemu slirp nographic` takes over the terminal and waits for a login, so do
@@ -58,14 +73,13 @@ not run it from the Bash tool. Ask the user to run it in a BitBake terminal.
 ## BeagleBone Black
 
 The `bbb` config (`MACHINE = "beaglebone-yocto"`) targets real hardware. Its
-images are in `tmp/deploy/images/beaglebone-yocto/`: `<image>-beaglebone-yocto.rootfs.wic.zst`
-for SD cards, and the same `.wic.zst` plus `bbb-recovery/` for flashing the
-eMMC over Ethernet with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).
-`bbb-recovery/` (`recovery/` with the recovery U-Boot, `flasher/` with the
-flasher kernel, DTB and initramfs) is built by `bitbake bbb-recovery`,
-separately from any image: it does not depend on one, and flashes any image's
-`.wic.zst`. Only the `bbb-recovery` recipe writes that folder; its parts
-deploy elsewhere (`u-boot-recovery/`, `flasher-kernel/`,
-`bbb-flasher-initramfs-*`) and it copies them in. The flasher has
-its own kernel (`linux-yocto-flasher`); flasher-only kernel config goes in its
-`flasher.cfg`, not in a `linux-yocto` bbappend.
+images are in `tmp/deploy/images/beaglebone-yocto/`. For SD cards and eMMC
+flashing with bbb-flasher, see "BeagleBone Black" in `README.md`. In short:
+`bitbake bbb-recovery` builds the `bbb-recovery/` folder, separately from any
+image. The flasher has its own kernel (`linux-yocto-flasher`); flasher-only
+kernel config goes in its `flasher.cfg`, not in a `linux-yocto` bbappend.
+
+`bbb-ota` is the OTA config (see `README-OTA.md`). Its recipes and bbappends are
+in the `meta-hockey-ota` layer, which only `bbb-ota` adds, and the bbappends act
+only under the `hockey-ota` override (the `meta-hockey-ota/bbb-swupdate`
+fragment).

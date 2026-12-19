@@ -1,0 +1,20 @@
+# short-description: BeagleBone Black eMMC image with A/B rootfs slots and a data partition
+# long-description: Layout of the bbb-ota build (see README-OTA.md):
+#   p1 boot      vfat  MLO, u-boot.img, boot.scr: shared, written only by U-Boot updates
+#   p2 rootfs_a  ext4  rootfs with /boot/zImage and the device trees
+#   p3 rootfs_b  ext4  the same rootfs, so either slot boots after a factory flash
+#   p4 data      ext4  /data, never written by updates; grown to the end of the
+#                      eMMC on first boot (hockey-grow-data)
+# No loader=u-boot: boot.scr boots the slots, not an extlinux.conf. The rootfs
+# slots are fixed at 1 GiB, the size of the rootfs the update bundles carry
+# (IMAGE_ROOTFS_SIZE in hockey-ota-image). The data partition has no mount
+# point here, so wic leaves the fstab alone: base-files' fstab mounts it.
+# Nor does the boot partition: Linux never mounts it, except SWUpdate while
+# it writes a U-Boot update, and the factory and updated rootfs stay alike.
+
+part --source bootimg_partition --ondisk mmcblk0 --fstype=vfat --label boot --active --align 4 --fixed-size 32
+part / --source rootfs --ondisk mmcblk0 --fstype=ext4 --label rootfs_a --align 4 --fixed-size 1024
+part --source rootfs --ondisk mmcblk0 --fstype=ext4 --label rootfs_b --align 4 --fixed-size 1024
+part --ondisk mmcblk0 --fstype=ext4 --label data --align 4 --fixed-size 128
+
+bootloader --ptable msdos

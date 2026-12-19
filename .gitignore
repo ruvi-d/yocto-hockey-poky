@@ -3,3 +3,5 @@ pyshtables.py
 .devcontainer/devcontainer-lock.json
 __pycache__/
 .vscode/
+# OTA signing and encryption keys (meta-hockey-ota/scripts/hockey-ota-keys.sh)
+/keys/

@@ -1,0 +1,41 @@
+# SPDX-License-Identifier: MIT
+# SWUpdate's command line on the BBB OTA build. /usr/lib/swupdate/swupdate.sh
+# (started by /etc/init.d/swupdate) sources this. See README-OTA.md.
+#
+# -e: install into the slot that is not running. boot.scr passes the running
+#     one as hockey.slot=; the bundles' sw-description has a copy-a and a
+#     copy-b mode in its "stable" collection.
+# -H: the board name and revision that sw-description must list.
+# -k: CA certificate that the bundle's CMS signature must chain to.
+# -K: AES key and IV that decrypt sw-description and the artifacts.
+# -p: reboot after a successful update (hawkBit, or swupdate-client -p).
+# There is no -w: this build has no web server.
+
+hockey_slot=$(sed -n 's/.*hockey\.slot=\([ab]\).*/\1/p' /proc/cmdline)
+case "$hockey_slot" in
+a)
+	hockey_selection="stable,copy-b"
+	;;
+b)
+	hockey_selection="stable,copy-a"
+	;;
+*)
+	# Not booted by boot.scr (e.g. from an SD card): no mode matches, so
+	# SWUpdate refuses every bundle instead of writing the wrong slot.
+	hockey_selection="stable,unknown-slot"
+	;;
+esac
+
+SWUPDATE_ARGS="-H beaglebone-black:1.0 -e ${hockey_selection} -f /etc/swupdate.cfg -k /etc/swupdate/ca.cert.pem -K /etc/swupdate/aes.key -p /sbin/reboot"
+SWUPDATE_WEBSERVER_ARGS=""
+
+# Poll hawkBit if /etc/swupdate.cfg has a suricatta section (it has one when
+# HOCKEY_HAWKBIT_URL was set at build time). The controller ID is
+# bbb-<eth0 MAC without colons>. Server, tenant and token are in swupdate.cfg.
+# SWUpdate reads the update state to report (ustate) from the U-Boot
+# environment itself.
+if grep -q '^suricatta' /etc/swupdate.cfg 2>/dev/null; then
+	SWUPDATE_SURICATTA_ARGS="-i bbb-$(tr -d ':' < /sys/class/net/eth0/address)"
+else
+	SWUPDATE_SURICATTA_ARGS=""
+fi

@@ -1,0 +1,98 @@
+This README file contains information on the contents of the meta-hockey-ota
+layer: A/B over-the-air updates for the BeagleBone Black with SWUpdate, used
+by the bbb-ota build configuration. README-OTA.md at the root of the
+yocto-hockey-poky repository describes how it works and how to use it.
+
+Please see the corresponding sections below for details.
+
+Dependencies
+============
+
+  URI: https://git.openembedded.org/openembedded-core
+  branch: wrynose
+
+  URI: https://github.com/sbabic/meta-swupdate
+  branch: wrynose
+
+  URI: https://git.openembedded.org/meta-openembedded (meta-oe, which
+  meta-swupdate needs)
+  branch: wrynose
+
+The machine, beaglebone-yocto, is in meta-yocto-bsp. The exact revisions used
+for development are pinned in hockey-poky.conf.json at the root of the
+yocto-hockey-poky repository.
+
+Patches
+=======
+
+Please submit any patches against the meta-hockey-ota layer as pull requests
+to https://github.com/ruvi-d/yocto-hockey-poky
+
+Maintainer: Ruvinda Dhambarage <contact@ruvi.tech>
+
+Table of Contents
+=================
+
+  I. Adding the meta-hockey-ota layer to your build
+ II. Contents
+
+
+I. Adding the meta-hockey-ota layer to your build
+=================================================
+
+bitbake-setup adds the layer to bblayers.conf for the bbb-ota configuration
+only, via the "bb-layers-file-relative" entry of that configuration in
+hockey-poky.conf.json (see the top-level README.md), and enables its
+meta-hockey-ota/bbb-swupdate fragment.
+
+For other build setups, run from an initialized build environment:
+
+  bitbake-layers add-layer /path/to/meta-hockey-ota
+  bitbake-config-build enable-fragment meta-hockey-ota/bbb-swupdate
+
+II. Contents
+============
+
+The bbappends change shared recipes only under the hockey-ota override, which
+only the bbb-swupdate fragment turns on, so adding the layer without the
+fragment changes nothing in other images.
+
+  conf/fragments/bbb-swupdate.conf
+      The meta-hockey-ota/bbb-swupdate fragment: the hockey-ota override, the
+      SWUpdate version, the image version (HOCKEY_OTA_VERSION), the signing
+      and encryption keys, and the hawkBit server (HOCKEY_HAWKBIT_*).
+  scripts/hockey-ota-keys.sh
+      Creates development signing and encryption keys, by default in keys/
+      at the root of the repository (ignored by git).
+  recipes-core/images/hockey-ota-image.bb
+      core-image-minimal with an SSH server and SWUpdate. Builds the factory
+      image (.wic.zst, layout in beaglebone-yocto-ab.wks: boot, rootfs_a,
+      rootfs_b, data) and the root filesystem for bundles (.ext4.zst).
+  recipes-core/bundles/
+      hockey-update-os (root filesystem) and hockey-update-full (root
+      filesystem and bootloader): signed, encrypted .swu bundles. Each has
+      its own sw-description; update-counter.lua is the placeholder
+      post-install script.
+  recipes-core/hockey-ota-base/hockey-ota-base_1.0.bb
+      Init scripts hockey-boot-ok (confirms a boot after an update, starts
+      the watchdog) and hockey-grow-data (grows /data once), SWUpdate's
+      command line and /etc/swupdate.cfg.
+  recipes-core/hockey-ota-keys/hockey-ota-keys_1.0.bb
+      Installs the CA certificate and AES key the device checks and decrypts
+      bundles with. Not in sstate.
+  recipes-core/packagegroups/packagegroup-hockey-ota.bb
+      What hockey-ota-image adds.
+  recipes-bsp/u-boot/u-boot_%.bbappend
+      U-Boot environment in the eMMC boot1 hardware partition (two copies),
+      boot counting, and boot.scr, which boots slot A or B and rolls back.
+      Also fw_env.config for fw_printenv / SWUpdate.
+  recipes-support/swupdate/swupdate_%.bbappend
+      SWUpdate defconfig: no web server, hawkBit client, CMS signatures,
+      AES encryption, U-Boot environment.
+  recipes-core/busybox/busybox_%.bbappend
+      busybox watchdog.
+  recipes-core/base-files/base-files_%.bbappend
+      Mounts the data partition on /data.
+
+The layer is only compatible with the wrynose release series
+(LAYERSERIES_COMPAT_meta-hockey-ota = "wrynose").

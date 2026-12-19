@@ -1,0 +1,113 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+### BEGIN INIT INFO
+# Provides:          hockey-boot-ok
+# Required-Start:    $local_fs
+# Default-Start:     2 3 4 5
+# Short-Description: Confirm an OTA boot, start the watchdog
+### END INIT INFO
+#
+# Runs at S65, before swupdate (S70). See README-OTA.md.
+#
+# 1. Writes /run/sw-versions for SWUpdate: the SHA-256 of the bootloader
+#    files actually on the boot partition. The hockey-update-full bundle
+#    writes each of them only if its hash differs ("install-if-different").
+#    Read from the partition, not fixed at build time, because a
+#    hockey-update-os update or a rollback does not change the bootloader.
+# 2. Runs the health check (a placeholder: replace with the application's).
+# 3. On the first boot after an update (upgrade_available=1): if the check
+#    passed, confirms the update (upgrade_available=0, bootcount=0, and
+#    ustate 1 -> 2, which SWUpdate reports to hawkBit as success); if it
+#    failed, reboots, and after bootlimit boots U-Boot rolls back.
+# 4. Starts busybox watchdog. Until then the kernel feeds the watchdog
+#    U-Boot started, for at most watchdog.open_timeout seconds from boot, so
+#    a boot that hangs before this point resets the board.
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+BOOTDEV=/dev/mmcblk1p1
+VERSIONS=/run/sw-versions
+
+log() {
+	echo "hockey-boot-ok: $*"
+	logger -t hockey-boot-ok "$*" 2>/dev/null
+}
+
+# "<name> <version>" lines, the names used in the bundles' sw-description.
+write_sw_versions() {
+	mnt=$(mktemp -d /run/hockey-boot.XXXXXX) || return 1
+	{
+		echo "hockey-ota-image $(cat /etc/hockey-ota-version 2>/dev/null || echo unknown)"
+		if mount -t vfat -o ro "$BOOTDEV" "$mnt" 2>/dev/null; then
+			for entry in MLO:spl u-boot.img:u-boot boot.scr:boot-script; do
+				file=${entry%%:*}
+				name=${entry##*:}
+				if [ -f "$mnt/$file" ]; then
+					echo "$name $(sha256sum "$mnt/$file" | cut -d ' ' -f 1)"
+				fi
+			done
+			umount "$mnt"
+		else
+			log "cannot mount $BOOTDEV: bootloader versions unknown"
+		fi
+	} > "$VERSIONS.tmp" && mv "$VERSIONS.tmp" "$VERSIONS"
+	rmdir "$mnt"
+}
+
+# Placeholder health check: is the shared data partition mounted and
+# writable? Replace with, or add, checks that the application is healthy.
+health_check() {
+	grep -q ' /data ' /proc/mounts || { log "/data is not mounted"; return 1; }
+	probe=/data/.hockey-boot-ok
+	if ! echo ok > "$probe" || ! rm -f "$probe"; then
+		log "/data is not writable"
+		return 1
+	fi
+	return 0
+}
+
+start() {
+	write_sw_versions
+
+	slot=$(sed -n 's/.*hockey\.slot=\([ab]\).*/\1/p' /proc/cmdline)
+	upgrade=$(fw_printenv -n upgrade_available 2>/dev/null)
+	ustate=$(fw_printenv -n ustate 2>/dev/null)
+
+	if health_check; then
+		if [ "$upgrade" = "1" ]; then
+			if [ "$ustate" = "1" ]; then
+				fw_setenv upgrade_available 0 bootcount 0 ustate 2
+			else
+				fw_setenv upgrade_available 0 bootcount 0
+			fi
+			log "update confirmed, slot ${slot:-?} is good"
+		else
+			log "slot ${slot:-?} is good"
+		fi
+	elif [ "$upgrade" = "1" ]; then
+		log "health check failed on the first boot after an update: rebooting"
+		reboot
+		exit 1
+	else
+		# Not after an update: there is no older slot to go back to, so a
+		# reboot would only loop. Leave the board up to be looked at.
+		log "health check failed"
+	fi
+
+	# -T: reset if not fed for 60 s. -t: feed every 10 s.
+	watchdog -t 10 -T 60 /dev/watchdog
+}
+
+case "$1" in
+start)
+	start
+	;;
+stop|restart|reload|force-reload|status)
+	;;
+*)
+	echo "Usage: $0 start" >&2
+	exit 3
+	;;
+esac
+
+exit 0
