@@ -4,7 +4,7 @@
 # Create the signing and encryption keys for the BBB OTA bundles (bbb-ota
 # build). See README-OTA.md.
 #
-# Usage: meta-hockey/scripts/hockey-ota-keys.sh [<dir>]
+# Usage: meta-hockey-ota/scripts/hockey-ota-keys.sh [<dir>]
 #   <dir> defaults to keys/hockey-ota at the root of the yocto-hockey-poky
 #   repo, which git ignores and which is HOCKEY_KEYS_DIR's default.
 #

@@ -68,9 +68,9 @@ What is A/B and what is not:
 | U-Boot environment | Two copies | Kept twice (redundant) in the eMMC boot1 hardware partition, so a power cut while saving it leaves the other copy intact. |
 
 All OTA changes to shared recipes (u-boot, busybox, base-files, swupdate) are
-in bbappends under `meta-hockey/dynamic-layers/swupdate/`. They act only with
-the `hockey-ota` override, which only the `meta-hockey/bbb-swupdate` fragment
-turns on, and they are only parsed when meta-swupdate is in the build.
+in bbappends in the `meta-hockey-ota` layer, which only the `bbb-ota`
+configuration adds. They also act only with the `hockey-ota` override, which
+only that layer's `meta-hockey-ota/bbb-swupdate` fragment turns on.
 
 ## 2. Partition layout and `/data`
 
@@ -84,7 +84,7 @@ The eMMC (`/dev/mmcblk1` in Linux, `mmc 1` in U-Boot):
 | `mmcblk1p4` | `data` | ext4 | 128 MiB, then grown | `/data` | Never |
 | `mmcblk1boot1` | (hardware partition) | raw | 2 × 128 KiB used | U-Boot environment, two copies | Only the env variables (see below) |
 
-The layout is `meta-hockey/dynamic-layers/swupdate/recipes-core/images/beaglebone-yocto-ab.wks`.
+The layout is `meta-hockey-ota/recipes-core/images/beaglebone-yocto-ab.wks`.
 The factory image writes the same root filesystem into both slots, so either
 one boots.
 
@@ -134,7 +134,7 @@ image to the eMMC user area does not touch it.
 1. The boot ROM loads MLO, then u-boot.img, from the boot partition.
 2. U-Boot starts the watchdog (60 s), loads the environment from boot1, and
    runs `bootcmd`: `load mmc 1:1 ${loadaddr} boot.scr && source ${loadaddr}`.
-3. `boot.scr` (`meta-hockey/dynamic-layers/swupdate/recipes-bsp/u-boot/files/hockey-ota/boot.cmd`):
+3. `boot.scr` (`meta-hockey-ota/recipes-bsp/u-boot/files/hockey-ota/boot.cmd`):
    - handles a pending rollback (below);
    - maps `hockey_slot` to a partition (a → p2, b → p3); if that slot has no
      `/boot/zImage`, uses the other one;
@@ -204,15 +204,16 @@ is no known-good slot to go back to, and rebooting would only loop.
 
 This creates `bitbake-builds/hockey-bbb-ota`. Besides poky's layers and
 meta-hockey, it has `meta-openembedded/meta-oe` (which meta-swupdate needs)
-and `meta-swupdate`, both pinned in `hockey-poky.conf.json`. Its fragments are
-`distro/poky`, `machine/beaglebone-yocto` and `meta-hockey/bbb-swupdate`
-(`meta-hockey/conf/fragments/bbb-swupdate.conf`, which has the defaults for
-all the variables below).
+and `meta-swupdate`, both pinned in `hockey-poky.conf.json`, and the
+`meta-hockey-ota` layer from this repo. Its fragments are `distro/poky`,
+`machine/beaglebone-yocto` and `meta-hockey-ota/bbb-swupdate`
+(`meta-hockey-ota/conf/fragments/bbb-swupdate.conf`, which has the defaults
+for all the variables below).
 
 ### Keys
 
 ```sh
-meta-hockey/scripts/hockey-ota-keys.sh
+meta-hockey-ota/scripts/hockey-ota-keys.sh
 ```
 
 This creates development keys in `keys/hockey-ota/` at the repo root. Git
@@ -424,7 +425,7 @@ cat /data/hockey/update-count           # one more than before
 
 ### The post-install script
 
-`meta-hockey/dynamic-layers/swupdate/recipes-core/bundles/files/update-counter.lua`
+`meta-hockey-ota/recipes-core/bundles/files/update-counter.lua`
 is a placeholder. Its `postinst()` runs after the files are written and
 before the slot switch, and increments `/data/hockey/update-count`. Replace
 or extend it with real migration steps. Things to know:
@@ -458,7 +459,7 @@ Use it only when the bootloader really needs to change, and use
   and does not depend on what is on the eMMC.
 
 Keep the U-Boot environment settings (`CONFIG_ENV_*` in
-`meta-hockey/dynamic-layers/swupdate/recipes-bsp/u-boot/files/hockey-ota/hockey-ota.cfg`)
+`meta-hockey-ota/recipes-bsp/u-boot/files/hockey-ota/hockey-ota.cfg`)
 the same in every U-Boot you ship: a U-Boot that looks for its environment
 elsewhere loses the slot and update state. The same goes for
 `/etc/fw_env.config` in the images.
@@ -544,20 +545,20 @@ At the U-Boot prompt: `printenv`, `setenv`, `saveenv`, `run bootcmd`.
 
 ## 11. Where things are
 
-All under `meta-hockey/` unless noted.
+All under `meta-hockey-ota/` unless noted.
 
 | Path | What |
 |---|---|
 | `hockey-poky.conf.json` (repo root) | The `bbb-ota` configuration, meta-oe and meta-swupdate sources. |
 | `conf/fragments/bbb-swupdate.conf` | The `hockey-ota` override and all OTA variables with their defaults. |
-| `conf/layer.conf` | `BBFILES_DYNAMIC` for `dynamic-layers/swupdate/`. |
+| `conf/layer.conf` | The layer; depends on meta-swupdate and meta-oe. |
 | `scripts/hockey-ota-keys.sh` | Creates the keys. |
-| `dynamic-layers/swupdate/recipes-core/images/` | `hockey-ota-image.bb`, `beaglebone-yocto-ab.wks`. |
-| `dynamic-layers/swupdate/recipes-core/bundles/` | `hockey-update.inc`, the two bundle recipes, their `sw-description` files, `update-counter.lua`. |
-| `dynamic-layers/swupdate/recipes-core/hockey-ota-base/` | `hockey-boot-ok`, `hockey-grow-data`, SWUpdate's arguments and `swupdate.cfg`. |
-| `dynamic-layers/swupdate/recipes-core/hockey-ota-keys/` | Installs the CA certificate and AES key. |
-| `dynamic-layers/swupdate/recipes-core/packagegroups/` | `packagegroup-hockey-ota`: what the image adds. |
-| `dynamic-layers/swupdate/recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
-| `dynamic-layers/swupdate/recipes-support/swupdate/` | SWUpdate `defconfig`. |
-| `dynamic-layers/swupdate/recipes-core/busybox/`, `base-files/` | busybox `watchdog`; `/data` in fstab. |
+| `recipes-core/images/` | `hockey-ota-image.bb`, `beaglebone-yocto-ab.wks`. |
+| `recipes-core/bundles/` | `hockey-update.inc`, the two bundle recipes, their `sw-description` files, `update-counter.lua`. |
+| `recipes-core/hockey-ota-base/` | `hockey-boot-ok`, `hockey-grow-data`, SWUpdate's arguments and `swupdate.cfg`. |
+| `recipes-core/hockey-ota-keys/` | Installs the CA certificate and AES key. |
+| `recipes-core/packagegroups/` | `packagegroup-hockey-ota`: what the image adds. |
+| `recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
+| `recipes-support/swupdate/` | SWUpdate `defconfig`. |
+| `recipes-core/busybox/`, `base-files/` | busybox `watchdog`; `/data` in fstab. |
 | `docs/ota-hawkbit-and-flasher-plan.md` (repo root) | hawkBit server and bbb-flasher work. |

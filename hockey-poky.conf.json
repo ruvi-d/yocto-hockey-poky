@@ -102,10 +102,13 @@
                             "meta-openembedded/meta-oe",
                             "meta-swupdate"
                         ],
+                        "bb-layers-file-relative": [
+                            "meta-hockey-ota"
+                        ],
                         "oe-fragments": [
                             "distro/poky",
                             "machine/beaglebone-yocto",
-                            "meta-hockey/bbb-swupdate"
+                            "meta-hockey-ota/bbb-swupdate"
                         ],
                         "setup-dir-name": "-bbb-ota"
                     }

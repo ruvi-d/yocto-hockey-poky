@@ -5,7 +5,8 @@ the repo layout and human setup steps.
 
 ## Where to make changes
 
-- Local customizations go in `meta-hockey/` (tracked).
+- Local customizations go in `meta-hockey/` (tracked); OTA (SWUpdate) ones go
+  in `meta-hockey-ota/`.
 - `bitbake-builds/` is generated and untracked. Do not edit the upstream layers
   under `bitbake-builds/*/layers/`; use a bbappend in `meta-hockey` instead.
 - Sources, layers and machines are defined in `hockey-poky.conf.json`.
@@ -71,5 +72,7 @@ its own kernel (`linux-yocto-flasher`); flasher-only kernel config goes in its
 `flasher.cfg`, not in a `linux-yocto` bbappend.
 
 `bbb-ota` is the OTA config (see `README-OTA.md`). Its recipes and bbappends are
-in `meta-hockey/dynamic-layers/swupdate/`, and the bbappends act only under the
-`hockey-ota` override.
+in the `meta-hockey-ota` layer, which only `bbb-ota` adds (its own
+`bb-layers-file-relative` in `hockey-poky.conf.json`), and the bbappends act
+only under the `hockey-ota` override (the `meta-hockey-ota/bbb-swupdate`
+fragment).

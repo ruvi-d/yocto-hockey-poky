@@ -2,7 +2,7 @@
 # Nothing to fetch: the keys are read from HOCKEY_KEYS_DIR, outside any layer.
 SUMMARY = "Keys that verify and decrypt the BBB OTA bundles"
 DESCRIPTION = "Installs, from HOCKEY_KEYS_DIR (made by \
-               meta-hockey/scripts/hockey-ota-keys.sh), the CA certificate \
+               meta-hockey-ota/scripts/hockey-ota-keys.sh), the CA certificate \
                that the bundles' CMS signature must chain to and the AES key \
                and IV that decrypt them, for SWUpdate's -k and -K. Never the \
                signing key. See README-OTA.md."
@@ -31,7 +31,7 @@ do_compile[noexec] = "1"
 do_install() {
     for f in ${HOCKEY_CA_CERT} ${HOCKEY_AES_DEVICE_KEY}; do
         if [ ! -f $f ]; then
-            bbfatal "$f is missing: run meta-hockey/scripts/hockey-ota-keys.sh (see README-OTA.md)"
+            bbfatal "$f is missing: run meta-hockey-ota/scripts/hockey-ota-keys.sh (see README-OTA.md)"
         fi
     done
     install -d ${D}${sysconfdir}/swupdate

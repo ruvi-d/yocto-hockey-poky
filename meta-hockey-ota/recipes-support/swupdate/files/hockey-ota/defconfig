@@ -1,4 +1,4 @@
-# SWUpdate for the BBB OTA build (meta-hockey, hockey-ota override).
+# SWUpdate for the BBB OTA build (meta-hockey-ota, hockey-ota override).
 # meta-swupdate's recipe adds DEPENDS from the CONFIG_*=y lines it finds
 # here (curl, openssl, lua, zstd, libubootenv).
 CONFIG_HAVE_DOT_CONFIG=y

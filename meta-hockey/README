@@ -8,15 +8,6 @@ Dependencies
   URI: https://git.openembedded.org/openembedded-core
   branch: wrynose
 
-Optional, for the OTA recipes under dynamic-layers/swupdate/ (section III):
-
-  URI: https://github.com/sbabic/meta-swupdate
-  branch: wrynose
-
-  URI: https://git.openembedded.org/meta-openembedded (meta-oe, which
-  meta-swupdate needs)
-  branch: wrynose
-
 The exact revisions used for development are pinned in hockey-poky.conf.json
 at the root of the yocto-hockey-poky repository.
 
@@ -33,7 +24,6 @@ Table of Contents
 
   I. Adding the meta-hockey layer to your build
  II. Misc
-III. OTA updates (dynamic-layers/swupdate)
 
 
 I. Adding the meta-hockey layer to your build
@@ -89,51 +79,5 @@ up automatically. The layer currently has:
 The layer is only compatible with the wrynose release series
 (LAYERSERIES_COMPAT_meta-hockey = "wrynose").
 
-III. OTA updates (dynamic-layers/swupdate)
-==========================================
-
-A/B over-the-air updates for the BeagleBone Black with SWUpdate, used by the
-bbb-ota build configuration. README-OTA.md at the root of the
-yocto-hockey-poky repository describes how it works and how to use it.
-
-conf/layer.conf adds the recipes under dynamic-layers/swupdate/ only when
-meta-swupdate is in the build (BBFILES_DYNAMIC). Their bbappends change
-shared recipes only under the hockey-ota override, which only the
-bbb-swupdate fragment turns on, so builds without it are not affected.
-
-  conf/fragments/bbb-swupdate.conf
-      The meta-hockey/bbb-swupdate fragment: the hockey-ota override, the
-      SWUpdate version, the image version (HOCKEY_OTA_VERSION), the signing
-      and encryption keys, and the hawkBit server (HOCKEY_HAWKBIT_*).
-  scripts/hockey-ota-keys.sh
-      Creates development signing and encryption keys, by default in keys/
-      at the root of the repository (ignored by git).
-  dynamic-layers/swupdate/recipes-core/images/hockey-ota-image.bb
-      core-image-minimal with an SSH server and SWUpdate. Builds the factory
-      image (.wic.zst, layout in beaglebone-yocto-ab.wks: boot, rootfs_a,
-      rootfs_b, data) and the root filesystem for bundles (.ext4.zst).
-  dynamic-layers/swupdate/recipes-core/bundles/
-      hockey-update-rootfs (root filesystem) and hockey-update (root
-      filesystem and bootloader): signed, encrypted .swu bundles. Each has
-      its own sw-description; update-counter.lua is the placeholder
-      post-install script.
-  dynamic-layers/swupdate/recipes-core/hockey-ota-base/hockey-ota-base_1.0.bb
-      Init scripts hockey-boot-ok (confirms a boot after an update, starts
-      the watchdog) and hockey-grow-data (grows /data once), SWUpdate's
-      command line and /etc/swupdate.cfg.
-  dynamic-layers/swupdate/recipes-core/hockey-ota-keys/hockey-ota-keys_1.0.bb
-      Installs the CA certificate and AES key the device checks and decrypts
-      bundles with. Not in sstate.
-  dynamic-layers/swupdate/recipes-core/packagegroups/packagegroup-hockey-ota.bb
-      What hockey-ota-image adds.
-  dynamic-layers/swupdate/recipes-bsp/u-boot/u-boot_%.bbappend
-      U-Boot environment in the eMMC boot1 hardware partition (two copies),
-      boot counting, and boot.scr, which boots slot A or B and rolls back.
-      Also fw_env.config for fw_printenv / SWUpdate.
-  dynamic-layers/swupdate/recipes-support/swupdate/swupdate_%.bbappend
-      SWUpdate defconfig: no web server, hawkBit client, CMS signatures,
-      AES encryption, U-Boot environment.
-  dynamic-layers/swupdate/recipes-core/busybox/busybox_%.bbappend
-      busybox watchdog.
-  dynamic-layers/swupdate/recipes-core/base-files/base-files_%.bbappend
-      Mounts the data partition on /data.
+The OTA updates (SWUpdate, the bbb-ota configuration) are in the separate
+meta-hockey-ota layer, next to this one.
