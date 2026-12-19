@@ -51,6 +51,20 @@ Useful commands (all after sourcing as above):
 - Do not run `bitbake -c cleanall`, delete `tmp/`, or touch the shared caches
   without asking: the caches are shared by all builds.
 
+## Linting (oelint-adv)
+
+Run `oelint-adv <files>` from the repo root so it reads `.oelint.cfg`. Fix
+warnings where you can. When a warning is a false positive, or the code must
+stay as it is:
+
+- Suppress one line by putting this comment directly above it, preceded by a
+  comment that says why:
+  `# nooelint: <rule.id>[,<rule.id>]` (e.g. `oelint.vars.layerconf`).
+- For `oelint.vars.mispell.unknown` on a project variable (e.g. `HOCKEY_*`),
+  add the name to `variables/known` in `.oelint-constants.json` instead.
+- Suppress a rule everywhere only with `suppress` in `.oelint.cfg`, and only
+  when the user agrees.
+
 ## runqemu
 
 `runqemu slirp nographic` takes over the terminal and waits for a login, so do
