@@ -488,6 +488,13 @@ Limitations:
   installs. SWUpdate can refuse older versions (`-R`/`-N`); that is not set
   up here.
 - The device trusts the CA and the AES key that are in the image it runs.
+- The device does not check certificate dates
+  (`CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE`). The BBB has no RTC battery and
+  the image runs no NTP, so after a power-up its clock is the image's
+  reproducible rootfs timestamp (2018-03-09), earlier than any certificate's
+  `notBefore`, and every bundle would fail with "certificate is not yet
+  valid". The chain and the signature are still checked. An expired signing
+  certificate therefore still verifies: retire a key by rotating the CA.
 
 Rotating keys:
 
@@ -512,6 +519,7 @@ console.
 | Symptom | Cause and fix |
 |---|---|
 | `Signature verification failed`, or `ERROR : Compatible SW not found` with a CMS error | The bundle was signed with a key the device's CA did not issue. Check `HOCKEY_KEYS_DIR`, and that the image and the bundle were built with the same keys. |
+| `Signature verification failed` although the keys match | The device's SWUpdate checks certificate dates (built without `CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE`) and its clock is before the certificates' `notBefore`. Check `date` on the board and `openssl x509 -noout -dates -in signing.cert.pem`. |
 | Decryption error, or `sw-description` cannot be parsed | Different AES keys in the image and the bundle. Compare `/etc/swupdate/aes.key` on the device with `aes-device.key`. |
 | `HW compatibility not found` | The bundle is not for `beaglebone-black` / `1.0`. The board and revision come from `-H` in `09-hockey-swupdate-args` (there is no `/etc/hwrevision`). |
 | `No software set/mode` or `stable,unknown-slot` | The kernel command line has no `hockey.slot=`: the board did not boot through the OTA `boot.scr`. Check that the boot partition has the `boot.scr` from this build. |

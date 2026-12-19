@@ -34,6 +34,13 @@ CONFIG_SIGNED_IMAGES=y
 # Accept CMS signatures only (RSA PKCS#1.5 defaults to on).
 # CONFIG_SIGALG_RAWRSA is not set
 CONFIG_SIGALG_CMS=y
+# Accept a signer or CA certificate outside its validity dates ("not yet
+# valid" as well as expired). The BBB has no RTC battery and the image runs
+# no NTP, so after a power-up the clock is the image's reproducible rootfs
+# timestamp (2018-03-09), before any certificate we issue. The chain and the
+# signature are still checked. Retire a signing key by rotating the CA, not by
+# letting its certificate expire (README-OTA.md, section 9).
+CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE=y
 CONFIG_ENCRYPTED_IMAGES=y
 CONFIG_ENCRYPTED_SW_DESCRIPTION=y
 
