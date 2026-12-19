@@ -12,7 +12,9 @@ Black with [SWUpdate](https://sbabic.github.io/swupdate/).
   every file in the bundle.
 - **Updates from a self-hosted [Eclipse hawkBit](https://eclipse.dev/hawkbit/)
   server**, through SWUpdate's built-in hawkBit client ("suricatta"), or
-  locally with `swupdate-client`. SWUpdate's web server is not built.
+  locally with `swupdate-client`. SWUpdate's web server is not built. For
+  setting up the server, see
+  [bbb-fwu-server](https://github.com/ruvi-d/bbb-fwu-server).
 - **An optional U-Boot update**, in a second bundle.
 - **sysvinit**, like the rest of the poky builds here.
 
@@ -252,6 +254,9 @@ HOCKEY_HAWKBIT_CAFILE = "/path/to/hawkbit-ca.pem"
 # Or, in the lab only, skip the certificate check:
 #HOCKEY_HAWKBIT_NOCHECKCERT = "1"
 ```
+
+The URL, tenant and gateway token come from the server's setup: see
+[bbb-fwu-server](https://github.com/ruvi-d/bbb-fwu-server).
 
 `local.conf` is not tracked, so the token stays out of git. It does end up in
 `/etc/swupdate.cfg` (mode 0600) in the image and in the bundles, which is why
