@@ -97,7 +97,7 @@
                     },
                     {
                         "name": "bbb-ota",
-                        "description": "Beaglebone Black with SWUpdate A/B OTA updates (see README-OTA.md)",
+                        "description": "Beaglebone Black with SWUpdate A/B OTA updates",
                         "bb-layers": [
                             "meta-openembedded/meta-oe",
                             "meta-swupdate"

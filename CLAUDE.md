@@ -59,20 +59,13 @@ not run it from the Bash tool. Ask the user to run it in a BitBake terminal.
 ## BeagleBone Black
 
 The `bbb` config (`MACHINE = "beaglebone-yocto"`) targets real hardware. Its
-images are in `tmp/deploy/images/beaglebone-yocto/`: `<image>-beaglebone-yocto.rootfs.wic.zst`
-for SD cards, and the same `.wic.zst` plus `bbb-recovery/` for flashing the
-eMMC over Ethernet with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).
-`bbb-recovery/` (`recovery/` with the recovery U-Boot, `flasher/` with the
-flasher kernel, DTB and initramfs) is built by `bitbake bbb-recovery`,
-separately from any image: it does not depend on one, and flashes any image's
-`.wic.zst`. Only the `bbb-recovery` recipe writes that folder; its parts
-deploy elsewhere (`u-boot-recovery/`, `flasher-kernel/`,
-`bbb-flasher-initramfs-*`) and it copies them in. The flasher has
-its own kernel (`linux-yocto-flasher`); flasher-only kernel config goes in its
-`flasher.cfg`, not in a `linux-yocto` bbappend.
+images are in `tmp/deploy/images/beaglebone-yocto/`. For SD cards and eMMC
+flashing with bbb-flasher, see "BeagleBone Black" in `README.md`. In short:
+`bitbake bbb-recovery` builds the `bbb-recovery/` folder, separately from any
+image. The flasher has its own kernel (`linux-yocto-flasher`); flasher-only
+kernel config goes in its `flasher.cfg`, not in a `linux-yocto` bbappend.
 
 `bbb-ota` is the OTA config (see `README-OTA.md`). Its recipes and bbappends are
-in the `meta-hockey-ota` layer, which only `bbb-ota` adds (its own
-`bb-layers-file-relative` in `hockey-poky.conf.json`), and the bbappends act
+in the `meta-hockey-ota` layer, which only `bbb-ota` adds, and the bbappends act
 only under the `hockey-ota` override (the `meta-hockey-ota/bbb-swupdate`
 fragment).

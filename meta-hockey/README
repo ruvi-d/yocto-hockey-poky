@@ -78,6 +78,3 @@ up automatically. The layer currently has:
 
 The layer is only compatible with the wrynose release series
 (LAYERSERIES_COMPAT_meta-hockey = "wrynose").
-
-The OTA updates (SWUpdate, the bbb-ota configuration) are in the separate
-meta-hockey-ota layer, next to this one.

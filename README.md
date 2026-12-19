@@ -147,7 +147,8 @@ bitbake bbb-recovery         # once; rebuilds only when the flasher changes
 ```
 
 bbb-flasher takes two things from `$DEPLOY`: the image, and the
-`bbb-recovery/` folder.
+`bbb-recovery/` folder. One `bbb-recovery/` folder flashes any image's
+`.wic.zst`, so it does not need rebuilding when the image changes.
 
 | In `$DEPLOY` | Purpose |
 |---|---|
@@ -157,8 +158,9 @@ bbb-flasher takes two things from `$DEPLOY`: the image, and the
 
 The recipes are `bbb-recovery` and what it pulls in, under
 `meta-hockey/recipes-bsp/`, `recipes-kernel/` and `recipes-core/`. The parts
-are also deployed on their own (`u-boot-recovery/`, `flasher-kernel/`,
-`bbb-flasher-initramfs-*`), but `bbb-recovery/` is the folder to use.
+deploy on their own (`u-boot-recovery/`, `flasher-kernel/`,
+`bbb-flasher-initramfs-*`), and only the `bbb-recovery` recipe writes the
+`bbb-recovery/` folder, copying them in. Use `bbb-recovery/`, not the parts.
 
 Flashing itself is done on the host (not in the dev container, which has no
 USB or spare NIC) with [bbb-flasher](https://github.com/ruvi-d/bbb-flasher).
