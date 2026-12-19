@@ -1,6 +1,6 @@
 # boot.scr for the BBB OTA build: boot rootfs slot A (mmcblk1p2) or B
-# (mmcblk1p3) from the eMMC, kernel and device tree included. See
-# README-OTA.md. Variables, in the environment (eMMC boot1, two copies):
+# (mmcblk1p3) from the eMMC, kernel and device tree included.
+# Variables, in the environment (eMMC boot1, two copies):
 #   hockey_slot        a or b: the slot to boot. SWUpdate sets it after an update.
 #   upgrade_available  1 after an update, until Linux (hockey-boot-ok) confirms
 #                      the boot. While it is 1, U-Boot counts boots in bootcount.

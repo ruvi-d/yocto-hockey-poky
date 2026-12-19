@@ -1,6 +1,6 @@
 # Common part of the hockey-update and hockey-update-rootfs bundles: signed,
 # encrypted .swu files for SWUpdate on the BBB OTA build. Each recipe has its
-# own sw-description, in a folder named after it. See README-OTA.md.
+# own sw-description, in a folder named after it.
 HOMEPAGE = "https://github.com/ruvi-d/yocto-hockey-poky"
 LICENSE = "MIT"
 LIC_FILES_CHKSUM = "file://update-counter.lua;beginline=1;endline=1;md5=8d2fcd2e0081d573d8a604e9c85f3847"
