@@ -1,0 +1,154 @@
+/* sw-description of hockey-update: the rootfs for the inactive slot, and the
+ * bootloader files on the boot partition, each only if it differs from the
+ * one there (install-if-different, against /run/sw-versions from
+ * hockey-boot-ok). The bootloader is not A/B: see README-OTA.md.
+ *
+ * The recipe expands the BitBake variables and the hockey_sha256 calls.
+ * swugenerator then adds the sha256 and ivt of each artifact, encrypts the
+ * artifacts and this file, and signs it. SWUpdate on the device picks the
+ * board section with -H (beaglebone-black:1.0) and the mode with -e:
+ * stable,copy-a when slot b runs, stable,copy-b when slot a runs. Only after
+ * everything else succeeded does it write bootenv, which makes U-Boot try
+ * the new slot: see boot.cmd.
+ */
+software =
+{
+	version = "@@HOCKEY_OTA_VERSION@@";
+	description = "hockey-ota-image @@HOCKEY_OTA_VERSION@@ with its bootloader";
+
+	beaglebone-black = {
+		hardware-compatibility: [ "1.0" ];
+
+		stable = {
+			copy-a = {
+				images: (
+					{
+						filename = "@@HOCKEY_OTA_IMAGE@@-@@MACHINE@@.rootfs.ext4.zst";
+						name = "hockey-ota-image";
+						version = "@@HOCKEY_OTA_VERSION@@";
+						device = "/dev/mmcblk1p2";
+						type = "raw";
+						compressed = "zstd";
+						encrypted = true;
+						installed-directly = true;
+					}
+				);
+				files: (
+					{
+						filename = "u-boot.img";
+						path = "/u-boot.img";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "u-boot";
+						version = "$hockey_sha256(u-boot.img)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					},
+					{
+						filename = "MLO";
+						path = "/MLO";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "spl";
+						version = "$hockey_sha256(MLO)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					},
+					{
+						filename = "boot.scr";
+						path = "/boot.scr";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "boot-script";
+						version = "$hockey_sha256(boot.scr)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					}
+				);
+				scripts: (
+					{
+						filename = "update-counter.lua";
+						type = "lua";
+						encrypted = true;
+					}
+				);
+				bootenv: (
+					{ name = "hockey_slot"; value = "a"; },
+					{ name = "upgrade_available"; value = "1"; },
+					{ name = "bootcount"; value = "0"; }
+				);
+			};
+
+			copy-b = {
+				images: (
+					{
+						filename = "@@HOCKEY_OTA_IMAGE@@-@@MACHINE@@.rootfs.ext4.zst";
+						name = "hockey-ota-image";
+						version = "@@HOCKEY_OTA_VERSION@@";
+						device = "/dev/mmcblk1p3";
+						type = "raw";
+						compressed = "zstd";
+						encrypted = true;
+						installed-directly = true;
+					}
+				);
+				files: (
+					{
+						filename = "u-boot.img";
+						path = "/u-boot.img";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "u-boot";
+						version = "$hockey_sha256(u-boot.img)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					},
+					{
+						filename = "MLO";
+						path = "/MLO";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "spl";
+						version = "$hockey_sha256(MLO)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					},
+					{
+						filename = "boot.scr";
+						path = "/boot.scr";
+						device = "/dev/mmcblk1p1";
+						filesystem = "vfat";
+						type = "rawfile";
+						name = "boot-script";
+						version = "$hockey_sha256(boot.scr)";
+						install-if-different = true;
+						encrypted = true;
+						properties = { atomic-install = "true"; };
+					}
+				);
+				scripts: (
+					{
+						filename = "update-counter.lua";
+						type = "lua";
+						encrypted = true;
+					}
+				);
+				bootenv: (
+					{ name = "hockey_slot"; value = "b"; },
+					{ name = "upgrade_available"; value = "1"; },
+					{ name = "bootcount"; value = "0"; }
+				);
+			};
+		};
+	};
+}

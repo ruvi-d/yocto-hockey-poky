@@ -1,0 +1,67 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+### BEGIN INIT INFO
+# Provides:          hockey-grow-data
+# Required-Start:    mountall
+# Default-Start:     S
+# Short-Description: Grow the data partition to the end of the eMMC, once
+### END INIT INFO
+#
+# The factory image (.wic.zst) has a small data partition (p4) so that it
+# stays quick to write. On the first boot this grows p4 and its ext4
+# filesystem, mounted at /data, to the end of the eMMC. Online: the
+# partition stays mounted. Runs at S07, after mountall (S03) and checkroot
+# (S05). A marker file in /data makes later boots skip it.
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+DISK=/dev/mmcblk1
+PARTNUM=4
+PART=${DISK}p${PARTNUM}
+MARKER=/data/.hockey-grown
+
+log() {
+	echo "hockey-grow-data: $*"
+	logger -t hockey-grow-data "$*" 2>/dev/null
+}
+
+start() {
+	[ -e "$MARKER" ] && return 0
+	if ! grep -q "^$PART /data " /proc/mounts; then
+		log "$PART is not mounted at /data, not growing it"
+		return 0
+	fi
+
+	log "growing $PART to the end of $DISK"
+	# ",+": keep the start, take all the space after it. --no-reread and
+	# --no-tell-kernel: the disk is in use; partx then tells the kernel the
+	# new size of this one partition.
+	if ! echo ",+" | sfdisk --quiet --no-reread --no-tell-kernel -N "$PARTNUM" "$DISK"; then
+		log "sfdisk failed"
+		return 1
+	fi
+	if ! partx -u -n "$PARTNUM" "$DISK"; then
+		log "partx failed: the new size takes effect after a reboot"
+		return 1
+	fi
+	if ! resize2fs "$PART"; then
+		log "resize2fs failed"
+		return 1
+	fi
+	touch "$MARKER"
+	log "done"
+}
+
+case "$1" in
+start)
+	start
+	;;
+stop|restart|reload|force-reload|status)
+	;;
+*)
+	echo "Usage: $0 start" >&2
+	exit 3
+	;;
+esac
+
+exit 0

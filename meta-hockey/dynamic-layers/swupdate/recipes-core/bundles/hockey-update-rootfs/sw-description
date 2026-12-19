@@ -1,0 +1,76 @@
+/* sw-description of hockey-update-rootfs: the rootfs for the inactive slot
+ * only. The bootloader on the boot partition is left alone.
+ *
+ * The recipe expands the BitBake variables and the hockey_sha256 calls.
+ * swugenerator then adds the sha256 and ivt of each artifact, encrypts the
+ * artifacts and this file, and signs it. SWUpdate on the device picks the
+ * board section with -H (beaglebone-black:1.0) and the mode with -e:
+ * stable,copy-a when slot b runs, stable,copy-b when slot a runs. Only after
+ * everything else succeeded does it write bootenv, which makes U-Boot try
+ * the new slot: see boot.cmd.
+ */
+software =
+{
+	version = "@@HOCKEY_OTA_VERSION@@";
+	description = "hockey-ota-image @@HOCKEY_OTA_VERSION@@";
+
+	beaglebone-black = {
+		hardware-compatibility: [ "1.0" ];
+
+		stable = {
+			copy-a = {
+				images: (
+					{
+						filename = "@@HOCKEY_OTA_IMAGE@@-@@MACHINE@@.rootfs.ext4.zst";
+						name = "hockey-ota-image";
+						version = "@@HOCKEY_OTA_VERSION@@";
+						device = "/dev/mmcblk1p2";
+						type = "raw";
+						compressed = "zstd";
+						encrypted = true;
+						installed-directly = true;
+					}
+				);
+				scripts: (
+					{
+						filename = "update-counter.lua";
+						type = "lua";
+						encrypted = true;
+					}
+				);
+				bootenv: (
+					{ name = "hockey_slot"; value = "a"; },
+					{ name = "upgrade_available"; value = "1"; },
+					{ name = "bootcount"; value = "0"; }
+				);
+			};
+
+			copy-b = {
+				images: (
+					{
+						filename = "@@HOCKEY_OTA_IMAGE@@-@@MACHINE@@.rootfs.ext4.zst";
+						name = "hockey-ota-image";
+						version = "@@HOCKEY_OTA_VERSION@@";
+						device = "/dev/mmcblk1p3";
+						type = "raw";
+						compressed = "zstd";
+						encrypted = true;
+						installed-directly = true;
+					}
+				);
+				scripts: (
+					{
+						filename = "update-counter.lua";
+						type = "lua";
+						encrypted = true;
+					}
+				);
+				bootenv: (
+					{ name = "hockey_slot"; value = "b"; },
+					{ name = "upgrade_available"; value = "1"; },
+					{ name = "bootcount"; value = "0"; }
+				);
+			};
+		};
+	};
+}

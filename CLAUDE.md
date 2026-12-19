@@ -69,3 +69,7 @@ deploy elsewhere (`u-boot-recovery/`, `flasher-kernel/`,
 `bbb-flasher-initramfs-*`) and it copies them in. The flasher has
 its own kernel (`linux-yocto-flasher`); flasher-only kernel config goes in its
 `flasher.cfg`, not in a `linux-yocto` bbappend.
+
+`bbb-ota` is the OTA config (see `README-OTA.md`). Its recipes and bbappends are
+in `meta-hockey/dynamic-layers/swupdate/`, and the bbappends act only under the
+`hockey-ota` override.

@@ -22,6 +22,20 @@
                 "branch": "wrynose",
                 "rev": "e941c69844c28fc40c4f149251f7281207525abe"
             }
+        },
+        "meta-openembedded": {
+            "git-remote": {
+                "uri": "https://git.openembedded.org/meta-openembedded",
+                "branch": "wrynose",
+                "rev": "e720cf76b3437f106682805e21e9dfcd0558d6ea"
+            }
+        },
+        "meta-swupdate": {
+            "git-remote": {
+                "uri": "https://github.com/sbabic/meta-swupdate",
+                "branch": "wrynose",
+                "rev": "ec31ac37a0819446419f7d43f4468c2a40caa344"
+            }
         }
     },
     "bitbake-setup": {
@@ -80,6 +94,20 @@
                             "machine/beaglebone-yocto"
                         ],
                         "setup-dir-name": "-bbb"
+                    },
+                    {
+                        "name": "bbb-ota",
+                        "description": "Beaglebone Black with SWUpdate A/B OTA updates (see README-OTA.md)",
+                        "bb-layers": [
+                            "meta-openembedded/meta-oe",
+                            "meta-swupdate"
+                        ],
+                        "oe-fragments": [
+                            "distro/poky",
+                            "machine/beaglebone-yocto",
+                            "meta-hockey/bbb-swupdate"
+                        ],
+                        "setup-dir-name": "-bbb-ota"
                     }
                 ]
             }

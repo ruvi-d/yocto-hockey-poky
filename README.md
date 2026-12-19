@@ -37,9 +37,12 @@ includes an SSH server, so only connect the board to a network you trust.
 | `qemuarm64-poky` | `poky`      | `qemuarm64`        | `bitbake-builds/hockey-qemuarm64-poky` |
 | `qemuarm`        | `poky-tiny` | `qemuarm`          | `bitbake-builds/hockey-qemuarm`        |
 | `bbb`            | `poky`      | `beaglebone-yocto` | `bitbake-builds/hockey-bbb`            |
+| `bbb-ota`        | `poky`      | `beaglebone-yocto` | `bitbake-builds/hockey-bbb-ota`        |
 
 `bbb` targets the BeagleBone Black. Its machine definition comes from
-`meta-yocto-bsp`. The other configurations run in QEMU.
+`meta-yocto-bsp`. `bbb-ota` is the same board with A/B over-the-air updates
+(SWUpdate, with a hawkBit server): see [README-OTA.md](README-OTA.md). The
+other configurations run in QEMU.
 
 When adding a configuration, set its `setup-dir-name` to `-<config name>`, so
 that its build directory is `bitbake-builds/hockey-<config name>`. `setup.sh`
