@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 #
 # Create the signing and encryption keys for the BBB OTA bundles (bbb-ota
-# build). See README-OTA.md.
+# build).
 #
 # Usage: meta-hockey-ota/scripts/hockey-ota-keys.sh [<dir>]
 #   <dir> defaults to keys/hockey-ota at the root of the yocto-hockey-poky

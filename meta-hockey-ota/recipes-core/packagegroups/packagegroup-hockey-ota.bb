@@ -2,8 +2,7 @@ SUMMARY = "Device side of the BBB SWUpdate A/B OTA updates"
 DESCRIPTION = "Everything hockey-ota-image adds to core-image-minimal for \
                OTA updates: SWUpdate and its client, the U-Boot environment \
                tools and layout, the boot confirmation and data partition \
-               scripts with the tools they use, and the bundle keys. See \
-               README-OTA.md."
+               scripts with the tools they use, and the bundle keys."
 HOMEPAGE = "https://github.com/ruvi-d/yocto-hockey-poky"
 LICENSE = "MIT"
 

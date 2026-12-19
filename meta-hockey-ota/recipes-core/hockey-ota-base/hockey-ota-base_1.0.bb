@@ -28,8 +28,7 @@ COMPATIBLE_MACHINE = "beaglebone-yocto"
 PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 # swupdate.cfg holds the hawkBit gateway token: keep it out of the shared
-# sstate cache (it is still in this build's packages and images). (oelint-adv
-# does not know this sstate.bbclass variable.)
+# sstate cache (it is still in this build's packages and images).
 # nooelint: oelint.vars.mispell.unknown
 SSTATE_SKIP_CREATION = "1"
 

@@ -1,7 +1,7 @@
 /* sw-description of hockey-update-full: the rootfs for the inactive slot,
  * and the bootloader files on the boot partition, each only if it differs
  * from the one there (install-if-different, against /run/sw-versions from
- * hockey-boot-ok). The bootloader is not A/B: see README-OTA.md.
+ * hockey-boot-ok). The bootloader is not A/B:
  *
  * The recipe expands the BitBake variables and the hockey_sha256 calls.
  * swugenerator then adds the sha256 and ivt of each artifact, encrypts the

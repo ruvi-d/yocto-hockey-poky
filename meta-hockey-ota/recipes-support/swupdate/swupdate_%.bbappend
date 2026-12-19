@@ -5,9 +5,6 @@
 # hockey-ota override, so other builds keep meta-swupdate's defconfig.
 #
 # Its command line (slot selection, keys) and /etc/swupdate.cfg are in
-# hockey-ota-base. See README-OTA.md.
-#
-# hockey-ota is the override of the bbb-ota build (bbb-swupdate fragment),
-# which oelint-adv does not know as a distro or machine one.
-# nooelint: oelint.vars.noncoreoverride
-FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+# hockey-ota-base.
+
+FILESEXTRAPATHS:prepend:hockey-ota := "${THISDIR}/files:"

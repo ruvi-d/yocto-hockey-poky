@@ -13,8 +13,7 @@ LICENSE = "MIT"
 require recipes-core/images/core-image-minimal.bb
 
 # meta-hockey's core-image-minimal.bbappend does not apply to a recipe that
-# requires core-image-minimal.bb, so repeat it. oelint-adv does not see the
-# image class core-image-minimal.bb inherits.
+# requires core-image-minimal.bb, so repeat it.
 # nooelint: oelint.vars.outofcontext
 IMAGE_FEATURES += "ssh-server-dropbear"
 
