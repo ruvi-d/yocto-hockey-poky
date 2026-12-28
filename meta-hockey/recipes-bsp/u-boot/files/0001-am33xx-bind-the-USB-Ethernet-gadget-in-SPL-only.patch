@@ -1,0 +1,33 @@
+Subject: [PATCH] am33xx: bind the USB Ethernet gadget in SPL only
+
+arch_misc_init() binds usb_ether in both SPL and U-Boot proper. In U-Boot
+proper, eth_initialize() then probes it, which registers the gadget and
+connects it to the USB host. Nothing services the gadget unless it is the
+active Ethernet device, so the host sees a device that never answers and
+keeps retrying it, for about 20 s per attempt. Linux handles the ports of a
+hub one after the other, so meanwhile no other device on that hub shows up.
+
+The recovery U-Boot is loaded over USB but then uses only the RJ45 port. With
+several boards on one hub, each board that reached it made the next ones miss
+their SPL stage. Without the gadget the board stays disconnected once SPL
+has loaded U-Boot. SPL still needs the gadget, to load U-Boot from
+snagrecover.
+
+Upstream-Status: Inappropriate [U-Boot proper can use usb_ether on other boards]
+---
+--- a/arch/arm/mach-omap2/am33xx/board.c
++++ b/arch/arm/mach-omap2/am33xx/board.c
+@@ -270,7 +270,12 @@
+ 	if (ret)
+ 		return ret;
+ 
+-#if defined(CONFIG_DM_ETH) && defined(CONFIG_USB_ETHER)
++	/*
++	 * SPL only: U-Boot proper would connect the gadget to the USB host
++	 * when it probes the Ethernet devices, and then never service it.
++	 */
++#if defined(CONFIG_DM_ETH) && defined(CONFIG_USB_ETHER) && \
++	defined(CONFIG_XPL_BUILD)
+ 	usb_ether_init();
+ #endif
+ 

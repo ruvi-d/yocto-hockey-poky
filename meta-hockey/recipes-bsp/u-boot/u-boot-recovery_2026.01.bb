@@ -16,7 +16,9 @@ require recipes-bsp/u-boot/u-boot_${PV}.bb
 # Deploy-only: do not compete with u-boot for virtual/bootloader.
 PROVIDES = ""
 
-SRC_URI += "file://recovery.cfg"
+# nooelint: oelint.file.patchsignedoff
+SRC_URI += "file://recovery.cfg \
+            file://0001-am33xx-bind-the-USB-Ethernet-gadget-in-SPL-only.patch"
 
 # The patches in u-boot_${PV}.bb's SRC_URI live next to that recipe, which is
 # in another layer, so this recipe has to add that directory to its search path.
