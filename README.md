@@ -153,8 +153,9 @@ bbb-flasher takes two things from `$DEPLOY`: the image, and the
 | In `$DEPLOY` | Purpose |
 |---|---|
 | `<image>-beaglebone-yocto.rootfs.wic.zst` | The image, the same file as for SD cards. |
+| `<image>-beaglebone-yocto.rootfs.wic.bmap` | Its block map, which bbb-flasher picks up by itself, to write only the blocks that hold data. |
 | `bbb-recovery/recovery/u-boot-spl.bin`, `u-boot.img` | Recovery U-Boot, loaded into RAM over USB. It is never written to the eMMC, and its console banner reads `2026.01-recovery`. |
-| `bbb-recovery/flasher/zImage`, `am335x-boneblack.dtb`, `initramfs.cpio.zst` | The flasher: its own kernel (`linux-yocto-flasher`, banner `-yocto-flasher`) with a small busybox initramfs. The recovery U-Boot boots it over TFTP, and it streams the image to the eMMC over HTTP. |
+| `bbb-recovery/flasher/zImage`, `am335x-boneblack.dtb`, `initramfs.cpio.zst` | The flasher: its own kernel (`linux-yocto-flasher`, banner `-yocto-flasher`) with a busybox and bmaptool initramfs. The recovery U-Boot boots it over TFTP, and it streams the image to the eMMC over HTTP. |
 
 The recipes are `bbb-recovery` and what it pulls in, under
 `meta-hockey/recipes-bsp/`, `recipes-kernel/` and `recipes-core/`. The parts

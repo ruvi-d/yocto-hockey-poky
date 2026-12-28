@@ -16,5 +16,7 @@ do_install() {
 }
 
 FILES:${PN} += "/init"
-# busybox: sh, wget, mount, dd, md5sum, stat, sync, reboot. zstd: the image
-RDEPENDS:${PN} = "busybox zstd"
+# busybox: sh, wget, mount, dd, md5sum, stat, sync, reboot. zstd: the image.
+# bmaptool and blkdiscard: the flash script writes only the blocks in the
+# image's bmap, after zeroing the eMMC with TRIM.
+RDEPENDS:${PN} = "bmaptool busybox util-linux-blkdiscard zstd"

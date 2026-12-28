@@ -7,7 +7,9 @@ DESCRIPTION = "Small busybox initramfs that bbb-flasher's netflash.scr boots \
 HOMEPAGE = "https://github.com/ruvi-d/bbb-flasher"
 LICENSE = "MIT"
 
-PACKAGE_INSTALL = "bbb-flasher-init busybox zstd"
+# bmaptool and blkdiscard let the flash script write only the blocks that hold
+# data. bmaptool brings in Python, which is most of the size of this image.
+PACKAGE_INSTALL = "bbb-flasher-init bmaptool busybox util-linux-blkdiscard zstd"
 
 # Nothing from IMAGE_FEATURES / EXTRA_IMAGE_FEATURES, no kernel, no locales,
 # no recommended packages: just what /init and the flash script use.
