@@ -37,4 +37,15 @@ IMAGE_ROOTFS_SIZE = "1048576"
 IMAGE_ROOTFS_EXTRA_SPACE = "0"
 IMAGE_ROOTFS_MAXSIZE = "1048576"
 
+# The post-install script for bbb-flasher, which generates the SSH host key at
+# flash time. Deployed next to the .wic.zst, to be given to bbb-flasher's
+# stage.sh with it. Image recipes do not unpack SRC_URI, so take it straight
+# from the layer.
+HOCKEY_POST_INSTALL := "${THISDIR}/files/hockey-ota-image.post-install.sh"
+deploy_post_install() {
+    install -m 0644 ${HOCKEY_POST_INSTALL} ${IMGDEPLOYDIR}/${IMAGE_LINK_NAME}.post-install.sh
+}
+IMAGE_POSTPROCESS_COMMAND += "deploy_post_install"
+do_image_complete[file-checksums] += "${HOCKEY_POST_INSTALL}:True"
+
 COMPATIBLE_MACHINE = "beaglebone-yocto"

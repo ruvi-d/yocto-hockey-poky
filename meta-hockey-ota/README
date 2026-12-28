@@ -68,6 +68,8 @@ fragment changes nothing in other images.
       core-image-minimal with an SSH server and SWUpdate. Builds the factory
       image (.wic.zst, layout in beaglebone-yocto-ab.wks: boot, rootfs_a,
       rootfs_b, data) and the root filesystem for bundles (.ext4.zst).
+      Also deploys files/hockey-ota-image.post-install.sh, which bbb-flasher
+      runs after writing the image to generate the SSH host key.
   recipes-core/bundles/
       hockey-update-os (root filesystem) and hockey-update-full (root
       filesystem and bootloader): signed, encrypted .swu bundles. Each has
@@ -93,6 +95,8 @@ fragment changes nothing in other images.
       busybox watchdog.
   recipes-core/base-files/base-files_%.bbappend
       Mounts the data partition on /data.
+  recipes-core/dropbear/dropbear_%.bbappend
+      Keeps the SSH host key on /data, so updates do not change it.
 
 The layer is only compatible with the wrynose release series
 (LAYERSERIES_COMPAT_meta-hockey-ota = "wrynose").

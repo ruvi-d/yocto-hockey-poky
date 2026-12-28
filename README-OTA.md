@@ -104,6 +104,9 @@ factory reflash.
   defaults,noatime`), set up by the `base-files` bbappend.
 - On first boot, `hockey-grow-data` grows the partition and its file system
   to the end of the eMMC, once (marker file `/data/.hockey-grown`).
+- `/data/dropbear` holds the SSH host key, so that updates and rollbacks do not
+  change it. bbb-flasher makes it with the image's post-install script (see
+  [section 6](#6-factory-install)); if it is missing, dropbear makes it at boot.
 - `/data/hockey/update-count` is written by the placeholder post-install
   script, `update-counter.lua` (see [section 7](#7-building-and-deploying-an-update)).
 
@@ -282,6 +285,7 @@ enough after a change. The outputs are in
 | File | What it is |
 |---|---|
 | `hockey-ota-image-beaglebone-yocto.rootfs.wic.zst` (+ `.wic.bmap`) | Factory image for the whole eMMC (or an SD card). |
+| `hockey-ota-image-beaglebone-yocto.rootfs.post-install.sh` | Post-install script for bbb-flasher: generates the board's SSH host key. |
 | `hockey-ota-image-beaglebone-yocto.rootfs.ext4.zst` | The root filesystem that goes into the bundles. |
 | `hockey-update-os-beaglebone-yocto.swu` | Rootfs-only bundle (a link to the versioned file). |
 | `hockey-update-full-beaglebone-yocto.swu` | Rootfs + bootloader bundle. |
@@ -293,6 +297,24 @@ enough after a change. The outputs are in
 Flash `hockey-ota-image-beaglebone-yocto.rootfs.wic.zst` to the eMMC with
 [bbb-flasher](https://github.com/ruvi-d/bbb-flasher), as for the `bbb` build
 (see the main [README.md](README.md#flashing-the-emmc-over-ethernet)).
+
+Give bbb-flasher's `stage.sh` the post-install script as well, after the image:
+
+```sh
+D=<this repo>/bitbake-builds/hockey-bbb-ota/build/tmp/deploy/images/beaglebone-yocto
+./stage.sh $D/bbb-recovery/recovery $D/bbb-recovery/flasher \
+    $D/hockey-ota-image-beaglebone-yocto.rootfs.wic.zst \
+    $D/hockey-ota-image-beaglebone-yocto.rootfs.post-install.sh
+```
+
+After writing the image, the flasher runs it to generate the board's SSH host
+key in `/data/dropbear`, and prints the key's fingerprint on the console.
+Without it (or from an SD card), dropbear generates the key on the first boot.
+Every reflash makes a new key.
+
+A board installed before the key moved to `/data` has it in `/etc/dropbear`, in
+its slot. Its first update to an image with this change makes a new key on
+`/data`, so SSH clients see a changed host key that one time.
 
 The U-Boot environment in the boot1 hardware partition **survives** a
 reflash, so a board that already ran OTA keeps its old `hockey_slot`,
@@ -568,11 +590,11 @@ All under `meta-hockey-ota/` unless noted.
 | `conf/fragments/bbb-swupdate.conf` | The `hockey-ota` override and all OTA variables with their defaults. |
 | `conf/layer.conf` | The layer; depends on meta-swupdate and meta-oe. |
 | `scripts/hockey-ota-keys.sh` | Creates the keys. |
-| `recipes-core/images/` | `hockey-ota-image.bb`, `beaglebone-yocto-ab.wks`. |
+| `recipes-core/images/` | `hockey-ota-image.bb`, `beaglebone-yocto-ab.wks`, `files/hockey-ota-image.post-install.sh`. |
 | `recipes-core/bundles/` | `hockey-update.inc`, the two bundle recipes, their `sw-description` files, `update-counter.lua`. |
 | `recipes-core/hockey-ota-base/` | `hockey-boot-ok`, `hockey-grow-data`, SWUpdate's arguments and `swupdate.cfg`. |
 | `recipes-core/hockey-ota-keys/` | Installs the CA certificate and AES key. |
 | `recipes-core/packagegroups/` | `packagegroup-hockey-ota`: what the image adds. |
 | `recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
 | `recipes-support/swupdate/` | SWUpdate `defconfig`. |
-| `recipes-core/busybox/`, `base-files/` | busybox `watchdog`; `/data` in fstab. |
+| `recipes-core/busybox/`, `base-files/`, `dropbear/` | busybox `watchdog`; `/data` in fstab; SSH host key on `/data`. |
