@@ -18,7 +18,9 @@
 # 3. On the first boot after an update (upgrade_available=1): if the check
 #    passed, confirms the update (upgrade_available=0, bootcount=0, and
 #    ustate 1 -> 2, which SWUpdate reports to hawkBit as success); if it
-#    failed, reboots, and after bootlimit boots U-Boot rolls back.
+#    failed, reboots, and after bootlimit boots U-Boot rolls back. If the
+#    running slot is not the one the update set in hockey_slot, the update
+#    did not boot: it marks it failed (ustate 3) instead.
 # 4. Starts busybox watchdog. Until then the kernel feeds the watchdog
 #    U-Boot started, for at most watchdog.open_timeout seconds from boot, so
 #    a boot that hangs before this point resets the board.
@@ -72,6 +74,20 @@ start() {
 	slot=$(sed -n 's/.*hockey\.slot=\([ab]\).*/\1/p' /proc/cmdline)
 	upgrade=$(fw_printenv -n upgrade_available 2>/dev/null)
 	ustate=$(fw_printenv -n ustate 2>/dev/null)
+	env_slot=$(fw_printenv -n hockey_slot 2>/dev/null)
+
+	# An update is only confirmed on the slot it switched to. If U-Boot
+	# booted the other one (boot.scr normally records that as a rollback
+	# itself), the update failed: do not report the old slot as a success.
+	if [ "$upgrade" = "1" ] && [ -n "$slot" ] && [ "$slot" != "${env_slot:-a}" ]; then
+		log "update to slot ${env_slot:-a} did not boot (running slot $slot): marking it failed"
+		if [ "$ustate" = "1" ]; then
+			fw_setenv hockey_slot "$slot" upgrade_available 0 bootcount 0 ustate 3
+		else
+			fw_setenv hockey_slot "$slot" upgrade_available 0 bootcount 0
+		fi
+		upgrade=0
+	fi
 
 	if health_check; then
 		if [ "$upgrade" = "1" ]; then

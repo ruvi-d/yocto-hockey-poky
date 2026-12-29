@@ -5,6 +5,8 @@
 # hockey-ota-image.post-install.sh makes the key when bbb-flasher flashes the
 # board. If it is missing, dropbear's init script makes it at boot, in the
 # same place: /data is mounted (S03) before dropbear starts (S10).
+# oelint-adv does not know the hockey-ota override: it is this layer's, from
+# the bbb-swupdate fragment.
 # nooelint: oelint.func.specific
 do_install:append:hockey-ota() {
     printf '%s\n' '' '# On the data partition, so the host key survives updates' \

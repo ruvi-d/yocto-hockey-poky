@@ -1,13 +1,14 @@
 # OTA (bbb-ota config, hockey-ota override): the environment moves to the
 # eMMC boot1 hardware partition, U-Boot counts boots after an update, and
 # boot.scr on the boot partition boots slot A or B.
-# The files are in files/hockey-ota/, which FILESOVERRIDES only searches
-# with the hockey-ota override, and SRC_URI only lists them with it, so other
-# builds keep the stock U-Boot. u-boot-recovery is not affected: bbappends
-# match recipe file names, and it only requires this recipe's file.
+# As in this layer's other bbappends, files/ is only added to the search path
+# with the hockey-ota override, and the files are in files/hockey-ota/, which
+# FILESOVERRIDES also only searches with it. SRC_URI only lists them with it
+# too, so other builds keep the stock U-Boot. u-boot-recovery is not
+# affected: bbappends match recipe file names, and it only requires this
+# recipe's file.
 
-# nooelint: oelint.vars.noncoreoverride
-FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
+FILESEXTRAPATHS:prepend:hockey-ota := "${THISDIR}/files:"
 
 SRC_URI:append:hockey-ota = " \
     file://hockey-ota.cfg \

@@ -12,8 +12,8 @@
 # To add a step, write a function and call it from the list at the end. In a
 # step:
 #  - $ROOT is rootfs_a (p2), read-only, with the data partition (p4) on
-#    $ROOT/data. Put files on /data: both slots see it, and updates leave it
-#    alone. A rootfs slot is replaced by the next update.
+#    $ROOT/data. Put files on /data: both slots see it, and updates do not
+#    replace it. A rootfs slot is replaced by the next update.
 #  - in_image runs commands with the image's own programs.
 #  - Any command that fails stops the script and fails the flash (set -e).
 #    So call steps on a line of their own: in "step || ..." or "if step",

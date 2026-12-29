@@ -6,7 +6,10 @@ Black with [SWUpdate](https://sbabic.github.io/swupdate/).
 - **A/B root filesystems.** The update is written to the slot that is not
   running. The board switches to it only after the whole install has
   succeeded, and rolls back on its own if the new slot does not boot.
-- **One shared data partition** (`/data`) that updates never touch.
+- **One shared data partition** (`/data`), for everything that must outlive
+  an update (application data, the SSH host key). Updates never replace it;
+  the only part of an update that writes to it is the bundle's post-install
+  script, to migrate data.
 - **Signed and encrypted bundles** (`.swu`): a CMS signature over the
   bundle's description, and AES-256 encryption of the description and
   every file in the bundle.
@@ -60,7 +63,7 @@ What is A/B and what is not:
 | | A/B? | Notes |
 |---|---|---|
 | Root filesystem, kernel, device tree | Yes | The kernel and DTB are in each slot's `/boot`. |
-| `/data` | No, shared | Never written by an update. |
+| `/data` | No, shared | Never replaced by an update. Of the update, only the post-install script writes to it. |
 | MLO, u-boot.img, boot.scr | **No** | One copy on the boot partition. The AM335x boot ROM has no fallback to a second copy. |
 | U-Boot environment | Two copies | Kept twice (redundant) in the eMMC boot1 hardware partition, so a power cut while saving it leaves the other copy intact. |
 
@@ -78,7 +81,7 @@ The eMMC (`/dev/mmcblk1` in Linux, `mmc 1` in U-Boot):
 | `mmcblk1p1` | `boot` | vfat | 32 MiB | MLO, u-boot.img, boot.scr | Only by `hockey-update-full`, and only the files that changed |
 | `mmcblk1p2` | `rootfs_a` | ext4 | 1 GiB | Slot A | When running from B |
 | `mmcblk1p3` | `rootfs_b` | ext4 | 1 GiB | Slot B | When running from A |
-| `mmcblk1p4` | `data` | ext4 | 128 MiB, then grown | `/data` | Never |
+| `mmcblk1p4` | `data` | ext4 | 128 MiB, then grown | `/data` | Never replaced; only the post-install script writes to it |
 | `mmcblk1boot1` | (hardware partition) | raw | 2 × 128 KiB used | U-Boot environment, two copies | Only the env variables (see below) |
 
 The layout is `meta-hockey-ota/recipes-core/images/beaglebone-yocto-ab.wks`.
@@ -121,12 +124,12 @@ image to the eMMC user area does not touch it.
 
 | Variable | Set by | Meaning |
 |---|---|---|
-| `hockey_slot` | SWUpdate (bundle `bootenv`), boot.scr on rollback | `a` or `b`: the slot to boot. Unset means `a`. |
+| `hockey_slot` | SWUpdate (bundle `bootenv`), boot.scr on rollback, hockey-boot-ok if U-Boot booted the other slot | `a` or `b`: the slot to boot. Unset means `a`. |
 | `upgrade_available` | SWUpdate (`1`), hockey-boot-ok and boot.scr (`0`) | `1` from an update until its first good boot is confirmed. |
 | `bootcount` | U-Boot, SWUpdate, hockey-boot-ok | Boots since the update. U-Boot counts only while `upgrade_available=1` (`CONFIG_BOOTCOUNT_ENV`). |
 | `bootlimit` | Default env | `3`. |
 | `altbootcmd` | Default env | Runs instead of `bootcmd` once `bootcount` > `bootlimit`: sets `hockey_rollback=1` and runs boot.scr. |
-| `ustate` | SWUpdate, hockey-boot-ok, boot.scr | Update state, which SWUpdate reports to hawkBit when it starts and then resets to `0`: `1` installed, not yet confirmed (SWUpdate sets it after every successful install); `2` confirmed by hockey-boot-ok (SWUpdate's "testing" state, reported as success); `3` rolled back by boot.scr (reported as failure). While it is `1`, SWUpdate ignores new updates from hawkBit. |
+| `ustate` | SWUpdate, hockey-boot-ok, boot.scr | Update state, which SWUpdate reports to hawkBit when it starts and then resets to `0`: `1` installed, not yet confirmed (SWUpdate sets it after every successful install); `2` confirmed by hockey-boot-ok (SWUpdate's "testing" state, reported as success); `3` rolled back by boot.scr, or marked failed by hockey-boot-ok when the board did not boot the updated slot (reported as failure). While it is `1`, SWUpdate ignores new updates from hawkBit. |
 | `recovery_status` | SWUpdate | `in_progress` during an install, `failed` after a failed one, unset after a successful one. Informational only: boot.scr does not use it. |
 
 ### A normal boot
@@ -137,7 +140,8 @@ image to the eMMC user area does not touch it.
 3. `boot.scr` (`meta-hockey-ota/recipes-bsp/u-boot/files/hockey-ota/boot.cmd`):
    - handles a pending rollback (below);
    - maps `hockey_slot` to a partition (a → p2, b → p3); if that slot has no
-     `/boot/zImage`, uses the other one;
+     `/boot/zImage`, uses the other one, and right after an update
+     (`upgrade_available=1`) rolls back as below (`ustate=3`);
    - loads `zImage` and the DTB from that slot's `/boot`, and boots with
      `root=/dev/mmcblk1pN hockey.slot=<a|b> watchdog.open_timeout=180`.
 4. The kernel feeds the watchdog until something opens it, for at most 180 s.
@@ -148,9 +152,11 @@ image to the eMMC user area does not touch it.
      skip bootloader files that have not changed;
    - runs the health check, a placeholder: `/data` is mounted and writable.
      Add the application's own checks there;
-   - after an update (`upgrade_available=1`): if the check passed, confirms
-     the boot (`upgrade_available=0 bootcount=0`, and `ustate` 1 → 2); if it
-     failed, reboots;
+   - after an update (`upgrade_available=1`): if the board runs a slot other
+     than `hockey_slot`, marks the update failed (`ustate` 1 → 3) instead of
+     confirming it; otherwise, if the check passed, confirms the boot
+     (`upgrade_available=0 bootcount=0`, and `ustate` 1 → 2); if it failed,
+     reboots;
    - starts busybox `watchdog` (feeds every 10 s, resets after 60 s without).
 6. At S70, `swupdate` starts. Its arguments come from
    `/etc/swupdate/conf.d/09-hockey-swupdate-args`, which reads `hockey.slot`
@@ -184,6 +190,8 @@ After the reboot, U-Boot counts every boot of the new slot in `bootcount`.
 - The new slot fails the health check: `hockey-boot-ok` reboots.
 - The kernel or init hangs: the watchdog resets the board, at most 180 s
   after the kernel starts (or 60 s in U-Boot).
+- The new slot has no `/boot/zImage`: `boot.scr` rolls back at once, on the
+  first boot.
 - The kernel cannot be loaded: `boot.scr` resets after 5 s.
 
 When `bootcount` goes past `bootlimit` (3), U-Boot runs `altbootcmd`;
@@ -218,7 +226,9 @@ meta-hockey-ota/scripts/hockey-ota-keys.sh
 
 This creates development keys in `keys/hockey-ota/` at the repo root. Git
 ignores that folder, and it is outside `bitbake-builds/`, so it survives a dev
-container rebuild. The script never overwrites a key; to make new ones, move
+container rebuild. The script never overwrites a key. It keeps `ca.cert.pem`
+once `ca.key.pem` has been moved offline, and stops with an error if
+`signing.cert.pem` was not issued by `ca.cert.pem`. To make new keys, move
 the old folder away first (and see [section 9](#9-signing-and-encryption)
 about what that does to boards in the field).
 
@@ -232,10 +242,12 @@ about what that does to boards in the field).
 
 To keep them elsewhere, set `HOCKEY_KEYS_DIR` in `local.conf`. The
 `hockey-ota-keys` recipe, which puts `ca.cert.pem` and the AES key in the
-image, and the bundle recipes stop with an error if a key is missing. Those
-recipes, and `hockey-ota-base` (which holds the hawkBit token), set
-`SSTATE_SKIP_CREATION = "1"`, so the keys and token never land in the shared
-sstate cache.
+image, and the bundle recipes stop with an error if a key is missing.
+`hockey-ota-keys` and `hockey-ota-base` (which holds the hawkBit token) set
+`SSTATE_SKIP_CREATION = "1"`, and meta-swupdate's class does the same for the
+bundles' `do_swuimage`, so the keys and token never land in the shared sstate
+cache. The task signatures, whose `.siginfo` files do go there, hold only the
+token's SHA-256 (`vardepvalue` in `hockey-ota-base`).
 
 ### `local.conf`
 

@@ -1,7 +1,7 @@
 /* sw-description of hockey-update-os: the rootfs for the inactive slot
  * only. The bootloader on the boot partition is left alone.
  *
- * The recipe expands the BitBake variables and the hockey_sha256 calls.
+ * The recipe expands the BitBake variables.
  * swugenerator then adds the sha256 and ivt of each artifact, encrypts the
  * artifacts and this file, and signs it. SWUpdate on the device picks the
  * board section with -H (beaglebone-black:1.0) and the mode with -e:

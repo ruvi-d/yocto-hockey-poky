@@ -16,6 +16,8 @@ require recipes-bsp/u-boot/u-boot_${PV}.bb
 # Deploy-only: do not compete with u-boot for virtual/bootloader.
 PROVIDES = ""
 
+# The patch is ours and not for upstream (Upstream-Status: Inappropriate),
+# so it has no Signed-off-by.
 # nooelint: oelint.file.patchsignedoff
 SRC_URI += "file://recovery.cfg \
             file://0001-am33xx-bind-the-USB-Ethernet-gadget-in-SPL-only.patch"

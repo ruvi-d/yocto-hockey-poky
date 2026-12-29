@@ -35,18 +35,26 @@ chmod 700 "$dir"
 cd "$dir"
 umask 077
 
-if [ ! -e ca.key.pem ]; then
+die() { echo "hockey-ota-keys.sh: $*" >&2; exit 1; }
+
+# The CA certificate is what devices trust. Keep it whenever it exists, even
+# with ca.key.pem moved offline: a new one would not match the signing
+# certificate or the boards in the field.
+if [ ! -e ca.cert.pem ] && [ ! -e ca.key.pem ]; then
     echo "Creating the CA (ca.key.pem, ca.cert.pem)"
     openssl req -x509 -newkey rsa:4096 -noenc -days "$days" \
         -keyout ca.key.pem -out ca.cert.pem \
         -subj "/O=hockey-poky/CN=hockey-ota development CA" \
         -addext basicConstraints=critical,CA:TRUE \
         -addext keyUsage=critical,keyCertSign,cRLSign
+elif [ ! -e ca.cert.pem ]; then
+    die "ca.key.pem exists but ca.cert.pem does not: restore ca.cert.pem"
 else
     echo "Keeping the existing CA"
 fi
 
-if [ ! -e signing.key.pem ]; then
+if [ ! -e signing.key.pem ] && [ ! -e signing.cert.pem ]; then
+    [ -e ca.key.pem ] || die "no ca.key.pem to issue the signing certificate with: bring it back from where it is kept offline"
     echo "Creating the signing certificate (signing.key.pem, signing.cert.pem)"
     # SWUpdate checks the signer for keyUsage digitalSignature and, by
     # default, extendedKeyUsage emailProtection (S/MIME signing).
@@ -63,10 +71,15 @@ if [ ! -e signing.key.pem ]; then
         -CA ca.cert.pem -CAkey ca.key.pem -CAcreateserial \
         -extfile signing.ext -out signing.cert.pem
     rm -f signing.csr.pem signing.ext
-    openssl verify -CAfile ca.cert.pem -purpose smimesign signing.cert.pem
+elif [ ! -e signing.key.pem ] || [ ! -e signing.cert.pem ]; then
+    die "only one of signing.key.pem and signing.cert.pem exists: restore the other"
 else
     echo "Keeping the existing signing certificate"
 fi
+
+# Bundles signed with a certificate the devices' CA did not issue are refused.
+openssl verify -CAfile ca.cert.pem -purpose smimesign signing.cert.pem >/dev/null ||
+    die "signing.cert.pem was not issued by ca.cert.pem"
 
 if [ ! -e aes-build.key ]; then
     echo "Creating the AES-256 key and IV (aes-build.key, aes-device.key)"

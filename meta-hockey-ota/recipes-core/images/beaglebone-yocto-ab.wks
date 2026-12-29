@@ -3,7 +3,7 @@
 #   p1 boot      vfat  MLO, u-boot.img, boot.scr: shared, written only by U-Boot updates
 #   p2 rootfs_a  ext4  rootfs with /boot/zImage and the device trees
 #   p3 rootfs_b  ext4  the same rootfs, so either slot boots after a factory flash
-#   p4 data      ext4  /data, never written by updates; grown to the end of the
+#   p4 data      ext4  /data, never replaced by updates; grown to the end of the
 #                      eMMC on first boot (hockey-grow-data)
 # No loader=u-boot: boot.scr boots the slots, not an extlinux.conf. The rootfs
 # slots are fixed at 1 GiB, the size of the rootfs the update bundles carry

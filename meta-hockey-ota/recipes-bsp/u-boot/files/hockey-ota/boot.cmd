@@ -45,7 +45,8 @@ else
 fi
 
 # A slot with no kernel cannot boot (never written, or a broken update):
-# use the other one.
+# use the other one. Right after an update this is a rollback, as above, so
+# that hockey-boot-ok does not confirm the old slot as the update.
 if test ! -e mmc 1:${hockey_part} /boot/zImage; then
     echo "hockey-ota: no /boot/zImage in slot ${hockey_slot}, trying the other slot"
     if test "${hockey_slot}" = "b"; then
@@ -54,6 +55,12 @@ if test ! -e mmc 1:${hockey_part} /boot/zImage; then
     else
         setenv hockey_slot b
         setenv hockey_part 3
+    fi
+    if test "${upgrade_available}" = "1"; then
+        echo "hockey-ota: the update left no kernel, rolling back"
+        setenv upgrade_available 0
+        setenv bootcount 0
+        setenv ustate 3
     fi
     setenv hockey_save 1
 fi

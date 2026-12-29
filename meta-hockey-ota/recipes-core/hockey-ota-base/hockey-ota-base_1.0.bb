@@ -29,8 +29,15 @@ PACKAGE_ARCH = "${MACHINE_ARCH}"
 
 # swupdate.cfg holds the hawkBit gateway token: keep it out of the shared
 # sstate cache (it is still in this build's packages and images).
+# oelint-adv does not know this sstate.bbclass variable.
 # nooelint: oelint.vars.mispell.unknown
 SSTATE_SKIP_CREATION = "1"
+
+# Even without sstate archives, bitbake writes each task's .siginfo into the
+# shared SSTATE_DIR, with the value of every variable the task uses. Give the
+# signature the token's SHA-256 instead of the token: do_install still reruns
+# when the token changes, and the token itself stays out of the cache.
+HOCKEY_HAWKBIT_GATEWAY_TOKEN[vardepvalue] = "${@__import__('hashlib').sha256(d.getVar('HOCKEY_HAWKBIT_GATEWAY_TOKEN').encode()).hexdigest()}"
 
 do_install() {
     install -d ${D}${sysconfdir}/init.d

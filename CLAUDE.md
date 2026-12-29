@@ -8,7 +8,8 @@ the repo layout and human setup steps.
 - Local customizations go in `meta-hockey/` (tracked); OTA (SWUpdate) ones go
   in `meta-hockey-ota/`.
 - `bitbake-builds/` is generated and untracked. Do not edit the upstream layers
-  under `bitbake-builds/*/layers/`; use a bbappend in `meta-hockey` instead.
+  under `bitbake-builds/*/layers/`; use a bbappend in `meta-hockey` instead
+  (`meta-hockey-ota` for OTA changes).
 - Sources, layers and machines are defined in `hockey-poky.conf.json`.
 
 ## Running bitbake commands
