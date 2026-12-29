@@ -263,6 +263,7 @@ about what that does to boards in the field).
 | `signing.key.pem`, `signing.cert.pem` | Build (`SWUPDATE_CMS_KEY`, `SWUPDATE_CMS_CERT`) | Sign `sw-description`. |
 | `aes-build.key` | Build (`SWUPDATE_AES_FILE`) | AES-256 key and IV, as `key=` and `iv=` lines. |
 | `aes-device.key` | Device (`/etc/swupdate/aes.key`, `-K`, mode 0400) | The same key and IV, as `<key> <iv>` on one line. |
+| `hawkbit-ca.pem` | Device (`/etc/swupdate/hawkbit-ca.pem`, `HOCKEY_HAWKBIT_CAFILE`) | CA certificate of the hawkBit server's HTTPS. Not made by the script: copy it from the server. Not related to `ca.cert.pem`. |
 
 To keep them elsewhere, set `HOCKEY_KEYS_DIR` in `local.conf`. The
 `hockey-ota-keys` recipe, which puts `ca.cert.pem` and the AES key in the
@@ -286,19 +287,27 @@ HOCKEY_OTA_VERSION = "0.1.0"
 
 # The hawkBit server (agree on these with whoever runs it). Leave
 # HOCKEY_HAWKBIT_URL unset for local installs only.
-HOCKEY_HAWKBIT_URL = "https://hawkbit.example.lan"
+HOCKEY_HAWKBIT_URL = "https://10.0.0.1"
 HOCKEY_HAWKBIT_TENANT = "DEFAULT"
 HOCKEY_HAWKBIT_GATEWAY_TOKEN = "<gateway token>"
 HOCKEY_HAWKBIT_POLLDELAY = "300"
 # For a server certificate from a private CA: its CA certificate, on the
-# build host. It is installed as /etc/swupdate/hawkbit-ca.pem.
-HOCKEY_HAWKBIT_CAFILE = "/path/to/hawkbit-ca.pem"
+# build host (in the dev container, so keep it inside this repo). It is
+# installed as /etc/swupdate/hawkbit-ca.pem.
+HOCKEY_HAWKBIT_CAFILE = "${HOCKEY_KEYS_DIR}/hawkbit-ca.pem"
 # Or, in the lab only, skip the certificate check:
 #HOCKEY_HAWKBIT_NOCHECKCERT = "1"
 ```
 
-The URL, tenant and gateway token come from the server's setup: see
-[bbb-fwu-server](https://github.com/ruvi-d/bbb-fwu-server).
+The URL, tenant, gateway token and CA certificate come from the server's setup
+(`./hawkbit.sh local-conf` and `./hawkbit.sh ca-cert`): see
+[bbb-fwu-server](https://github.com/ruvi-d/bbb-fwu-server). With that server the
+URL must be `https://`: its HTTP port only redirects, and SWUpdate does not send
+the token on to another port.
+
+`hockey-boot-ok` confirms an update without contacting the server, so an update
+with a wrong URL or CA certificate is not rolled back. Try such a change on one
+board first.
 
 `local.conf` is not tracked, so the token stays out of git. It does end up in
 `/etc/swupdate.cfg` (mode 0600) in the image and in the bundles, which is why
@@ -569,8 +578,10 @@ Limitations:
   (`CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE`). Until NTP has set its clock, the
   board can be at 2018-03-09 ([The clock](#the-clock)), earlier than any
   certificate's `notBefore`, and a local install would then fail with
-  "certificate is not yet valid". The chain and the signature are still checked. An expired signing
-  certificate therefore still verifies: retire a key by rotating the CA.
+  "certificate is not yet valid". The chain and the signature are still
+  checked. An expired signing certificate therefore still verifies: retire a
+  key by rotating the CA. The hawkBit server's certificate is different: its
+  dates are checked.
 
 Rotating keys:
 
@@ -605,6 +616,7 @@ console.
 | Boot loop with no rollback | `upgrade_available` is not `1`, so U-Boot does not count boots. Stop U-Boot and run `setenv hockey_slot a; saveenv; boot` (or `b`). |
 | A bootloader update was skipped | It was the same as what is on the boot partition (`install-if-different`). Compare `/run/sw-versions` with `sha256sum` of the deployed files. |
 | The clock is wrong | `/etc/init.d/hockey-ntp status`, and `hockey-ntp:` in syslog. The board needs DNS and UDP port 123 to a server in `/etc/default/hockey-ntp`. |
+| SWUpdate logs a certificate error, and the board does not poll | First check `date` on the board (see "The clock is wrong"). Then check the server from the board: `openssl s_client -connect 10.0.0.1:443 -CAfile /etc/swupdate/hawkbit-ca.pem -verify_ip 10.0.0.1 </dev/null` must end with `Verify return code: 0 (ok)`. If not, the image has another CA, or the server's certificate has expired or is for another address. |
 | hawkBit shows the action still running after the reboot | SWUpdate reports at its next start from `ustate`. Check that it runs in suricatta mode (`ps`), the URL, token and certificate in `/etc/swupdate.cfg`, and syslog for HTTP errors. |
 | Board does not boot at all after `hockey-update-full` | Bootloader broken: reflash with bbb-flasher ([section 8](#8-the-u-boot-update-option)). |
 
