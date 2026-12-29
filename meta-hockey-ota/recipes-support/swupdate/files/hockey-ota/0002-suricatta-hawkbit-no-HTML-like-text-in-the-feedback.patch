@@ -1,0 +1,40 @@
+Subject: [PATCH] suricatta: hawkbit: no HTML-like text in the feedback
+
+hawkBit answers 400 to a whole feedback if one of its messages has what looks
+like an HTML tag. The messages are SWUpdate's log, and with it hawkBit's own
+error replies, which have such text ("ActionStatus '<new>'"): one refused
+feedback made the next ones fail too. If it is the feedback that closes a
+failed action, the action stays open and the device installs it again and
+again.
+
+Replace < and > with a space, as is done for quotes in the log.
+
+Upstream-Status: Pending
+---
+diff --git a/suricatta/server_hawkbit.c b/suricatta/server_hawkbit.c
+index 50c0ced..0200ba0 100644
+--- a/suricatta/server_hawkbit.c
++++ b/suricatta/server_hawkbit.c
+@@ -381,7 +381,21 @@ static char *server_create_details(int numdetails, const char *details[])
+ 		return NULL;
+ 
+ 	for (i = 0; i < numdetails; i++) {
+-		jstr = json_object_new_string(details[i]);
++		/*
++		 * hawkBit refuses the whole feedback if a message has what
++		 * looks like an HTML tag
++		 */
++		char *msg = strdup(details[i]);
++		if (!msg) {
++			json_object_put(jarray);
++			return NULL;
++		}
++		for (char *c = msg; *c; c++) {
++			if (*c == '<' || *c == '>')
++				*c = ' ';
++		}
++		jstr = json_object_new_string(msg);
++		free(msg);
+ 		if (!jstr) {
+ 			json_object_put(jarray);
+ 			return NULL;

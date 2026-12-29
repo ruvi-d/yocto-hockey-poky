@@ -10,3 +10,10 @@
 # hockey-ota-base.
 
 FILESEXTRAPATHS:prepend:hockey-ota := "${THISDIR}/files:"
+
+# 0001: a local install's result must not close a hawkBit action (ustate).
+# 0002: hawkBit refuses feedback with HTML-like text.
+SRC_URI:append:hockey-ota = " \
+    file://0001-suricatta-hawkbit-keep-the-update-state-to-hawkBit-s.patch \
+    file://0002-suricatta-hawkbit-no-HTML-like-text-in-the-feedback.patch \
+"

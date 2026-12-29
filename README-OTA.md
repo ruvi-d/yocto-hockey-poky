@@ -133,7 +133,7 @@ image to the eMMC user area does not touch it.
 | `bootcount` | U-Boot, SWUpdate, hockey-boot-ok | Boots since the update. U-Boot counts only while `upgrade_available=1` (`CONFIG_BOOTCOUNT_ENV`). |
 | `bootlimit` | Default env | `3`. |
 | `altbootcmd` | Default env | Runs instead of `bootcmd` once `bootcount` > `bootlimit`: sets `hockey_rollback=1` and runs boot.scr. |
-| `ustate` | SWUpdate, hockey-boot-ok, boot.scr | Update state, which SWUpdate reports to hawkBit when it starts and then resets to `0`: `1` installed, not yet confirmed (SWUpdate sets it after every successful install); `2` confirmed by hockey-boot-ok (SWUpdate's "testing" state, reported as success); `3` rolled back by boot.scr, or marked failed by hockey-boot-ok when the board did not boot the updated slot (reported as failure). While it is `1`, SWUpdate ignores new updates from hawkBit. |
+| `ustate` | SWUpdate, hockey-boot-ok, boot.scr | Update state, which SWUpdate reports to hawkBit when it starts and then resets to `0` (also if hawkBit has no active action): `1` installed from hawkBit, not yet confirmed; `2` confirmed by hockey-boot-ok (SWUpdate's "testing" state, reported as success); `3` rolled back by boot.scr, or marked failed by hockey-boot-ok when the board did not boot the updated slot (reported as failure); `4` after a local install, which has nothing to report. While it is `1`, SWUpdate ignores new updates from hawkBit. |
 | `recovery_status` | SWUpdate | `in_progress` during an install, `failed` after a failed one, unset after a successful one. Informational only: boot.scr does not use it. |
 
 ### A normal boot
@@ -201,7 +201,7 @@ certificate can look "not yet valid". So `hockey-ntp` sets it from the servers i
 4. It runs `update-counter.lua`, which increments `/data/hockey/update-count`.
    If the script fails, the update fails here, before the slot switch.
 5. Last, it writes the environment: `hockey_slot=<new>`,
-   `upgrade_available=1`, `bootcount=0`, and `ustate=1`.
+   `upgrade_available=1`, `bootcount=0`, and `ustate=1` (`4` for a local install).
 6. It runs the post-update command, `/sbin/reboot`.
 
 A failure, or a power cut, at any step before 5 leaves the environment as it
@@ -513,7 +513,7 @@ rm /data/hockey-update-os-beaglebone-yocto.swu   # after the install, or after t
 cat /etc/hockey-ota-version             # the new version
 fw_printenv hockey_slot upgrade_available bootcount ustate
                                         # the other slot, 0, 0, and ustate 2 (0 once
-                                        # reported to hawkBit)
+                                        # reported to hawkBit, 4 after a local install)
 grep -o 'hockey.slot=.' /proc/cmdline
 cat /data/hockey/update-count           # one more than before
 ```
@@ -621,7 +621,7 @@ console.
 | `HW compatibility not found` | The bundle is not for `beaglebone-black` / `1.0`. The board and revision come from `-H` in `09-hockey-swupdate-args` (there is no `/etc/hwrevision`). |
 | `No software set/mode` or `stable,unknown-slot` | The kernel command line has no `hockey.slot=`: the board did not boot through the OTA `boot.scr`. Check that the boot partition has the `boot.scr` from this build. |
 | `fw_printenv` fails or shows `Cannot read environment` | `/etc/fw_env.config` does not match the U-Boot build, or `mmcblk1boot1` is missing. Check that `CONFIG_ENV_*` in `hockey-ota.cfg` and `fw_env.config` agree. |
-| The board always boots the same slot after an update | SWUpdate did not reach `bootenv` (the install failed; check syslog), or `boot.scr` rolled back. `fw_printenv ustate`: `3` means rolled back. |
+| The board always boots the same slot after an update | SWUpdate did not reach `bootenv` (the install failed; check syslog), or `boot.scr` rolled back. `fw_printenv ustate`: `3` means rolled back (`0` once reported to hawkBit, `4` after a local install). |
 | Rolls back although the new slot looks fine | The health check failed (`hockey-boot-ok:` in syslog or on the console), or something hung before S65 and the watchdog fired. Watch the console during the boots after an update. |
 | Boot loop with no rollback | `upgrade_available` is not `1`, so U-Boot does not count boots. Stop U-Boot and run `setenv hockey_slot a; saveenv; boot` (or `b`). |
 | A bootloader update was skipped | It was the same as what is on the boot partition (`install-if-different`). Compare `/run/sw-versions` with `sha256sum` of the deployed files. |
@@ -659,5 +659,5 @@ All under `meta-hockey-ota/` unless noted.
 | `recipes-core/hockey-ota-keys/` | Installs the CA certificate and AES key. |
 | `recipes-core/packagegroups/` | `packagegroup-hockey-ota`: what the image adds. |
 | `recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
-| `recipes-support/swupdate/` | SWUpdate `defconfig`. |
+| `recipes-support/swupdate/` | SWUpdate `defconfig`, and patches to its hawkBit client. |
 | `recipes-core/busybox/`, `base-files/`, `dropbear/` | busybox `watchdog` and `ntpd`; `/data` in fstab; SSH host key on `/data`. |

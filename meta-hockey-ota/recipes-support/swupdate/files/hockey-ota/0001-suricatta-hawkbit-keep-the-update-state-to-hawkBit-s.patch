@@ -1,0 +1,115 @@
+Subject: [PATCH] suricatta: hawkbit: keep the update state to hawkBit's actions
+
+At start, the hawkBit client reports a stored update state (ustate) of
+"testing" or "failed" as the result of the action that is active on the
+server. The state could be left from something else:
+
+- Every install stores it, also a local one (swupdate-client), which has no
+  action on the server.
+- It is only reset when there was an action to report it to.
+- After a failed install it stays "failed", although the failure was reported
+  right away.
+
+An action that was assigned before the next start was then closed, as a
+success or a failure, without being installed.
+
+Store "not available", which is never reported, for installs that are not from
+suricatta. Reset the state when the server has no active action, and once it has
+been told about a failed or cancelled install.
+
+Upstream-Status: Pending
+---
+diff --git a/core/stream_interface.c b/core/stream_interface.c
+index 316437f..5e71485 100644
+--- a/core/stream_interface.c
++++ b/core/stream_interface.c
+@@ -163,6 +163,17 @@ err:
+ 
+ static bool update_transaction_state(struct swupdate_cfg *software, update_state_t newstate)
+ {
++	update_state_t marker = newstate;
++
++	/*
++	 * The update state is what suricatta reports to the server. An update
++	 * from another source has no action there: the state must not be taken
++	 * for the result of an action that is assigned later. Not for EFI Boot
++	 * Guard, where setting the state commits the environment.
++	 */
++	if (inst.req.source != SOURCE_SURICATTA && !is_bootloader(BOOTLOADER_EBG))
++		marker = STATE_NOT_AVAILABLE;
++
+ 	if (!software->parms.dry_run && software->bootloader_transaction_marker) {
+ 		if (newstate == STATE_INSTALLED)
+ 			bootloader_env_unset(BOOTVAR_TRANSACTION);
+@@ -171,8 +182,8 @@ static bool update_transaction_state(struct swupdate_cfg *software, update_state
+ 	}
+ 	if (!software->parms.dry_run
+ 	    && software->bootloader_state_marker
+-	    && save_state(newstate) != SERVER_OK) {
+-		WARN("Cannot persistently store %s update state.", get_state_string(newstate));
++	    && save_state(marker) != SERVER_OK) {
++		WARN("Cannot persistently store %s update state.", get_state_string(marker));
+ 		return false;
+ 	}
+ 	return true;
+diff --git a/suricatta/server_hawkbit.c b/suricatta/server_hawkbit.c
+index 75163b1..50c0ced 100644
+--- a/suricatta/server_hawkbit.c
++++ b/suricatta/server_hawkbit.c
+@@ -963,6 +963,19 @@ server_op_res_t server_handle_initial_state(update_state_t stateovrrd)
+ 		ERROR("JSON object should be freed but was not.");
+ 	}
+ 
++	/*
++	 * No action to report the state to. Drop it, else it is reported as the
++	 * result of the next action, which was not installed yet.
++	 */
++	if (result == SERVER_NO_UPDATE_AVAILABLE) {
++		WARN("Persistent state=%c but no active update on server, resetting it.",
++		     state);
++		if ((result = save_state(STATE_OK)) != SERVER_OK)
++			ERROR("Error while resetting update state on persistent "
++			      "storage.\n");
++		return result;
++	}
++
+ 	/*
+ 	 * Get action_id from env, if any
+ 	 */
+@@ -1560,11 +1573,12 @@ static server_op_res_t server_install_update(void)
+ 				json_object_get_string(json_data_chunk_name));
+ 
+ 		if (result != SERVER_OK) {
++			server_op_res_t reported;
+ 
+ 			/* Check if failed because it was cancelled */
+ 			if (server_hawkbit.cancelDuringUpdate) {
+ 				TRACE("Acknowledging cancelled update.");
+-				(void)server_send_cancel_reply(server_hawkbit.channel, action_id);
++				reported = server_send_cancel_reply(server_hawkbit.channel, action_id);
+ 				/* Inform the installer that a CANCEL was received */
+ 			} else {
+ 				/* TODO handle partial installations and rollback if
+@@ -1575,7 +1589,7 @@ static server_op_res_t server_install_update(void)
+ 				json_object_get_string(json_data_chunk_name),
+ 			        json_object_get_string(json_data_chunk_version),
+ 			        json_object_get_string(json_data_chunk_part));
+-				(void)server_send_deployment_reply(
++				reported = server_send_deployment_reply(
+ 				    server_hawkbit.channel,
+ 			 	    action_id, json_data_chunk_max,
+ 				    json_data_chunk_count,
+@@ -1583,6 +1597,13 @@ static server_op_res_t server_install_update(void)
+ 				    reply_status_execution.closed, server_hawkbit.errorcnt,
+ 				    (const char **)server_hawkbit.errors);
+ 			}
++			/*
++			 * The server knows the result: do not report it again,
++			 * for another action, at the next start.
++			 */
++			if (reported == SERVER_OK && save_state(STATE_OK) != SERVER_OK)
++				ERROR("Error while resetting update state on persistent "
++				      "storage.\n");
+ 			goto cleanup;
+ 		}
+ 		if (server_send_deployment_reply(

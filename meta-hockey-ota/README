@@ -90,7 +90,8 @@ fragment changes nothing in other images.
       Also fw_env.config for fw_printenv / SWUpdate.
   recipes-support/swupdate/swupdate_%.bbappend
       SWUpdate defconfig: no web server, hawkBit client, CMS signatures,
-      AES encryption, U-Boot environment.
+      AES encryption, U-Boot environment. Two patches to the hawkBit client:
+      what it reports, and when.
   recipes-core/busybox/busybox_%.bbappend
       busybox watchdog.
   recipes-core/base-files/base-files_%.bbappend

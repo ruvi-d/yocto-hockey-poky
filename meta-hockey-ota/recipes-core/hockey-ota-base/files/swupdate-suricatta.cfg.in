@@ -13,7 +13,8 @@ suricatta :
 	polldelay = @POLLDELAY@;
 	max_artifacts = 1;
 	retry = 4;
-	retrywait = 200;
+	/* Seconds. SWUpdate ignores it if it is not a string. */
+	retrywait = "200";
 	@CAFILE@
 	sslkey = "/data/hockey/tls/device.pem";
 	sslcert = "/data/hockey/tls/device.pem";

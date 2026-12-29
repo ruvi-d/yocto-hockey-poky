@@ -4,7 +4,11 @@
  */
 globals :
 {
-	loglevel = 5;
+	/* 3: errors, warnings and info. SWUpdate sends its log to hawkBit in parts of
+	 * 48 lines, and with trace (4) or debug (5) hawkBit refuses some of them: it
+	 * takes at most 50 messages of 512 characters.
+	 */
+	loglevel = 3;
 	syslog = true;
 };
 

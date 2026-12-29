@@ -8,6 +8,7 @@
 #                      hockey_rollback and runs this script again.
 #   ustate             SWUpdate's update state, reported to hawkBit:
 #                      1 installed, 2 confirmed, 3 failed (rolled back).
+#                      4 after a local install: nothing to report.
 
 setenv hockey_save 0
 
@@ -33,7 +34,9 @@ if test "${hockey_rollback}" = "1"; then
     setenv hockey_rollback
     setenv upgrade_available 0
     setenv bootcount 0
-    setenv ustate 3
+    if test "${ustate}" != "4"; then
+        setenv ustate 3
+    fi
     setenv hockey_save 1
 fi
 
@@ -60,7 +63,9 @@ if test ! -e mmc 1:${hockey_part} /boot/zImage; then
         echo "hockey-ota: the update left no kernel, rolling back"
         setenv upgrade_available 0
         setenv bootcount 0
-        setenv ustate 3
+        if test "${ustate}" != "4"; then
+            setenv ustate 3
+        fi
     fi
     setenv hockey_save 1
 fi
