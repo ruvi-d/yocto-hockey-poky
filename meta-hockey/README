@@ -64,8 +64,8 @@ up automatically. The layer currently has:
       (KERNEL_PACKAGE_NAME = "flasher-kernel"), so none of this touches the
       production kernel. Deploy only, to ${DEPLOY_DIR_IMAGE}/flasher-kernel/.
   recipes-core/images/bbb-flasher-initramfs.bb
-      busybox + zstd initramfs (cpio.zst) for that flasher. It drops the
-      zstd package's pzstd and the libstdc++ only pzstd needs.
+      busybox, zstd, bmaptool and blkdiscard initramfs (cpio.zst) for that
+      flasher. bmaptool brings in Python, which is most of its size.
   recipes-core/bbb-flasher-init/bbb-flasher-init_1.0.bb
       Its /init: fetches the flash script named by bbbflash.url= over HTTP
       and runs it.
