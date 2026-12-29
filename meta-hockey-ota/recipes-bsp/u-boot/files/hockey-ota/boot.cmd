@@ -78,9 +78,12 @@ setenv hockey_save
 
 echo "hockey-ota: booting slot ${hockey_slot} (mmc 1:${hockey_part})"
 run findfdt
-# watchdog.open_timeout: the kernel stops feeding the watchdog U-Boot started
-# if nothing opens it in that time (hockey-boot-ok starts busybox watchdog).
-setenv bootargs "console=ttyS0,115200n8 root=/dev/mmcblk1p${hockey_part} rootfstype=ext4 rootwait rw hockey.slot=${hockey_slot} watchdog.open_timeout=180"
+# omap_wdt.early_enable: without it, the (built-in) omap_wdt driver stops the
+# watchdog U-Boot started when it probes, and a hang never resets the board.
+# watchdog.open_timeout: the kernel stops feeding the watchdog if nothing opens
+# it in that time (hockey-boot-ok starts busybox watchdog).
+# panic: reboot 10 s after a kernel panic (the default is to halt).
+setenv bootargs "console=ttyS0,115200n8 root=/dev/mmcblk1p${hockey_part} rootfstype=ext4 rootwait rw hockey.slot=${hockey_slot} omap_wdt.early_enable=1 watchdog.open_timeout=180 panic=10"
 load mmc 1:${hockey_part} ${loadaddr} /boot/zImage && load mmc 1:${hockey_part} ${fdtaddr} /boot/${fdtfile} && bootz ${loadaddr} - ${fdtaddr}
 
 # Only reached if the kernel could not be loaded or started. Reset: after an

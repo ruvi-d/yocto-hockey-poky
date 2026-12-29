@@ -147,8 +147,11 @@ image to the eMMC user area does not touch it.
      `/boot/zImage`, uses the other one, and right after an update
      (`upgrade_available=1`) rolls back as below (`ustate=3`);
    - loads `zImage` and the DTB from that slot's `/boot`, and boots with
-     `root=/dev/mmcblk1pN hockey.slot=<a|b> watchdog.open_timeout=180`.
-4. The kernel feeds the watchdog until something opens it, for at most 180 s.
+     `root=/dev/mmcblk1pN hockey.slot=<a|b> omap_wdt.early_enable=1
+     watchdog.open_timeout=180 panic=10`.
+4. The kernel keeps the watchdog running (`omap_wdt.early_enable=1`; without
+   it the driver would stop it) and feeds it until something opens it, for at
+   most 180 s. A kernel panic reboots after 10 s (`panic=10`).
 5. sysvinit: `hockey-grow-data` (S07, first boot only), then at S65
    `hockey-boot-ok`:
    - writes `/run/sw-versions` (the SHA-256 of MLO, u-boot.img and boot.scr
@@ -216,6 +219,8 @@ After the reboot, U-Boot counts every boot of the new slot in `bootcount`.
 - The new slot fails the health check: `hockey-boot-ok` reboots.
 - The kernel or init hangs: the watchdog resets the board, at most 180 s
   after the kernel starts (or 60 s in U-Boot).
+- The kernel panics (for example, it cannot mount the root file system): it
+  reboots after 10 s.
 - The new slot has no `/boot/zImage`: `boot.scr` rolls back at once, on the
   first boot.
 - The kernel cannot be loaded: `boot.scr` resets after 5 s.

@@ -22,7 +22,8 @@
 #    running slot is not the one the update set in hockey_slot, the update
 #    did not boot: it marks it failed (ustate 3) instead.
 # 4. Starts busybox watchdog. Until then the kernel feeds the watchdog
-#    U-Boot started, for at most watchdog.open_timeout seconds from boot, so
+#    U-Boot started (kept on by omap_wdt.early_enable=1 from boot.scr), for
+#    at most watchdog.open_timeout seconds from boot, so
 #    a boot that hangs before this point resets the board.
 
 PATH=/sbin:/bin:/usr/sbin:/usr/bin
