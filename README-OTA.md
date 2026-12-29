@@ -56,6 +56,7 @@ Contents:
 | `hockey-update-full` | Bundle with the root filesystem **and** the bootloader (MLO, u-boot.img, boot.scr), each written only if it changed. See [section 8](#8-the-u-boot-update-option). |
 | U-Boot (`boot.scr`) | Boots slot A or B and counts failed boots after an update. |
 | `hockey-boot-ok` | Init script: confirms a good boot after an update and starts the watchdog. |
+| `hockey-ntp` | Init script: sets the clock from NTP with busybox `ntpd`, before SWUpdate starts. |
 | `swupdate` | Daemon, started by sysvinit (`/etc/init.d/swupdate`). Polls hawkBit if a server is set, and takes local installs from `swupdate-client`. |
 
 What is A/B and what is not:
@@ -112,6 +113,7 @@ factory reflash.
   [section 6](#6-factory-install)); if it is missing, dropbear makes it at boot.
 - `/data/hockey/update-count` is written by the placeholder post-install
   script, `update-counter.lua` (see [section 7](#7-building-and-deploying-an-update)).
+- `/data/hockey/timestamp` is the last known time, see [The clock](#the-clock).
 
 ## 3. Boot flow and rollback
 
@@ -158,10 +160,32 @@ image to the eMMC user area does not touch it.
      (`upgrade_available=0 bootcount=0`, and `ustate` 1 → 2); if it failed,
      reboots;
    - starts busybox `watchdog` (feeds every 10 s, resets after 60 s without).
-6. At S70, `swupdate` starts. Its arguments come from
+6. At S66, `hockey-ntp` starts busybox `ntpd` and waits up to 30 s for it to
+   set the clock ([below](#the-clock)).
+7. At S70, `swupdate` starts. Its arguments come from
    `/etc/swupdate/conf.d/09-hockey-swupdate-args`, which reads `hockey.slot`
    from the kernel command line and selects the other slot as the target:
    `-e stable,copy-b` when running from A, `-e stable,copy-a` from B.
+
+### The clock
+
+The BBB has no RTC battery: after a power-up its clock is wrong, and a server
+certificate can look "not yet valid". So `hockey-ntp` sets it from the servers in
+`HOCKEY_NTP_SERVERS` (default `pool.ntp.org`; on the device, in
+`/etc/default/hockey-ntp`). The board needs to reach one on UDP port 123.
+
+- `ntpd` keeps running, and keeps trying if there is no answer. The boot goes
+  on after 30 s, and SWUpdate retries by itself until the server's certificate
+  is accepted.
+- At the first sync of each boot, `hockey-ntp-synced` saves the time to
+  `/data/hockey/timestamp`, and so does a clean shutdown. The next boot, of
+  either slot, starts from there (`/etc/default/timestamp`, read by
+  `bootmisc.sh`), so the clock can be behind but not years off if NTP does not
+  answer.
+- Before the first sync ever, or after a reflash, it starts from the image's
+  reproducible rootfs timestamp, 2018-03-09.
+- NTP is not authenticated. Someone on the network can move the clock, but
+  cannot make the board accept a bundle you did not sign.
 
 ### An update
 
@@ -256,6 +280,9 @@ In `bitbake-builds/hockey-bbb-ota/build/conf/local.conf`:
 ```
 # The version of the image and its bundles. Bump it for every update.
 HOCKEY_OTA_VERSION = "0.1.0"
+
+# Where the board gets the time from. The default needs internet access.
+#HOCKEY_NTP_SERVERS = "pool.ntp.org"
 
 # The hawkBit server (agree on these with whoever runs it). Leave
 # HOCKEY_HAWKBIT_URL unset for local installs only.
@@ -538,12 +565,11 @@ Limitations:
   installs. SWUpdate can refuse older versions (`-R`/`-N`); that is not set
   up here.
 - The device trusts the CA and the AES key that are in the image it runs.
-- The device does not check certificate dates
-  (`CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE`). The BBB has no RTC battery and
-  the image runs no NTP, so after a power-up its clock is the image's
-  reproducible rootfs timestamp (2018-03-09), earlier than any certificate's
-  `notBefore`, and every bundle would fail with "certificate is not yet
-  valid". The chain and the signature are still checked. An expired signing
+- The device does not check the dates of the certificates that sign bundles
+  (`CONFIG_CMS_IGNORE_EXPIRED_CERTIFICATE`). Until NTP has set its clock, the
+  board can be at 2018-03-09 ([The clock](#the-clock)), earlier than any
+  certificate's `notBefore`, and a local install would then fail with
+  "certificate is not yet valid". The chain and the signature are still checked. An expired signing
   certificate therefore still verifies: retire a key by rotating the CA.
 
 Rotating keys:
@@ -561,7 +587,7 @@ Rotating keys:
 
 ## 10. Troubleshooting
 
-Logs: SWUpdate, `hockey-boot-ok` and `hockey-grow-data` log to syslog
+Logs: SWUpdate, `hockey-boot-ok`, `hockey-ntp` and `hockey-grow-data` log to syslog
 (`/var/log/messages`, or `logread` with busybox syslog). `hockey-boot-ok` also
 writes to the console. U-Boot's `hockey-ota:` lines are on the serial
 console.
@@ -578,6 +604,7 @@ console.
 | Rolls back although the new slot looks fine | The health check failed (`hockey-boot-ok:` in syslog or on the console), or something hung before S65 and the watchdog fired. Watch the console during the boots after an update. |
 | Boot loop with no rollback | `upgrade_available` is not `1`, so U-Boot does not count boots. Stop U-Boot and run `setenv hockey_slot a; saveenv; boot` (or `b`). |
 | A bootloader update was skipped | It was the same as what is on the boot partition (`install-if-different`). Compare `/run/sw-versions` with `sha256sum` of the deployed files. |
+| The clock is wrong | `/etc/init.d/hockey-ntp status`, and `hockey-ntp:` in syslog. The board needs DNS and UDP port 123 to a server in `/etc/default/hockey-ntp`. |
 | hawkBit shows the action still running after the reboot | SWUpdate reports at its next start from `ustate`. Check that it runs in suricatta mode (`ps`), the URL, token and certificate in `/etc/swupdate.cfg`, and syslog for HTTP errors. |
 | Board does not boot at all after `hockey-update-full` | Bootloader broken: reflash with bbb-flasher ([section 8](#8-the-u-boot-update-option)). |
 
@@ -604,9 +631,9 @@ All under `meta-hockey-ota/` unless noted.
 | `scripts/hockey-ota-keys.sh` | Creates the keys. |
 | `recipes-core/images/` | `hockey-ota-image.bb`, `beaglebone-yocto-ab.wks`, `files/hockey-ota-image.post-install.sh`. |
 | `recipes-core/bundles/` | `hockey-update.inc`, the two bundle recipes, their `sw-description` files, `update-counter.lua`. |
-| `recipes-core/hockey-ota-base/` | `hockey-boot-ok`, `hockey-grow-data`, SWUpdate's arguments and `swupdate.cfg`. |
+| `recipes-core/hockey-ota-base/` | `hockey-boot-ok`, `hockey-grow-data`, `hockey-ntp` (and its `ntpd` hook), SWUpdate's arguments and `swupdate.cfg`. |
 | `recipes-core/hockey-ota-keys/` | Installs the CA certificate and AES key. |
 | `recipes-core/packagegroups/` | `packagegroup-hockey-ota`: what the image adds. |
 | `recipes-bsp/u-boot/` | U-Boot config fragment (env in boot1, boot counting), `boot.cmd`, `fw_env.config`. |
 | `recipes-support/swupdate/` | SWUpdate `defconfig`. |
-| `recipes-core/busybox/`, `base-files/`, `dropbear/` | busybox `watchdog`; `/data` in fstab; SSH host key on `/data`. |
+| `recipes-core/busybox/`, `base-files/`, `dropbear/` | busybox `watchdog` and `ntpd`; `/data` in fstab; SSH host key on `/data`. |

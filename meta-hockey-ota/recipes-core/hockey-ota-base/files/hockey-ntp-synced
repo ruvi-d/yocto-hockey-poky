@@ -1,0 +1,33 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+#
+# Run by busybox ntpd (-S) with the event as $1. The first "step" (the clock
+# was off by more than a second and has been set) or "stratum" (it was close
+# enough) means that the clock is right. See hockey-ntp and README-OTA.md.
+#
+# At that first sync of each boot, saves the time to /data. Later boots start
+# from there if NTP does not answer (/etc/default/timestamp).
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+SYNCED=/run/hockey-ntp-synced
+DIR=/data/hockey
+
+case "$1" in
+step|stratum) ;;
+*) exit 0 ;;
+esac
+[ -e "$SYNCED" ] && exit 0
+
+# The format that bootmisc.sh reads. Through a temporary file, so that a power
+# cut does not leave half a timestamp.
+if grep -q ' /data ' /proc/mounts && mkdir -p "$DIR" &&
+	date -u +%4Y%2m%2d%2H%2M%2S > "$DIR/timestamp.tmp"; then
+	sync
+	mv "$DIR/timestamp.tmp" "$DIR/timestamp"
+else
+	logger -t hockey-ntp "cannot save the time to $DIR/timestamp"
+fi
+
+logger -t hockey-ntp "clock synced: $(date -u)"
+: > "$SYNCED"

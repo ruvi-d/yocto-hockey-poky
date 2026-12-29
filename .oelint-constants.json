@@ -1,6 +1,7 @@
 {
     "variables": {
         "known": [
+            "HOCKEY_NTP_SERVERS",
             "HOCKEY_REPO_DIR"
         ]
     }

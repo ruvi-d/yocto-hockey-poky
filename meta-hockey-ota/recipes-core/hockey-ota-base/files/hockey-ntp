@@ -1,0 +1,98 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+### BEGIN INIT INFO
+# Provides:          hockey-ntp
+# Required-Start:    $network $syslog
+# Default-Start:     2 3 4 5
+# Short-Description: Set the clock from NTP
+### END INIT INFO
+#
+# The BBB has no RTC battery, so its clock is wrong after a power-up, and a
+# server certificate can then look "not yet valid" to SWUpdate. This starts
+# busybox ntpd, which stays running, and waits a short while for the first
+# sync. See README-OTA.md.
+#
+# Runs at S66: after hockey-boot-ok (S65), so that confirming an update never
+# waits for the network, and before swupdate (S70). If there is no sync in
+# time, the boot goes on: ntpd keeps trying, and so does SWUpdate.
+#
+# The servers are in /etc/default/hockey-ntp (HOCKEY_NTP_SERVERS at build time).
+
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+
+NTP_SERVERS=""
+# Seconds to wait for the first sync.
+NTP_WAIT=30
+[ -r /etc/default/hockey-ntp ] && . /etc/default/hockey-ntp
+
+HOOK=/usr/sbin/hockey-ntp-synced
+# Made by the hook at the first sync of this boot.
+SYNCED=/run/hockey-ntp-synced
+
+log() {
+	echo "hockey-ntp: $*"
+	logger -t hockey-ntp "$*" 2>/dev/null
+}
+
+start() {
+	if [ -z "$NTP_SERVERS" ]; then
+		log "no NTP servers set, not setting the clock"
+		return 0
+	fi
+	if pidof ntpd >/dev/null; then
+		log "ntpd is already running"
+		return 0
+	fi
+
+	peers=""
+	for server in $NTP_SERVERS; do
+		peers="$peers -p $server"
+	done
+	# $peers is a list of options.
+	# shellcheck disable=SC2086
+	if ! ntpd -S "$HOOK" $peers; then
+		log "ntpd did not start"
+		return 1
+	fi
+
+	waited=0
+	while [ ! -e "$SYNCED" ]; do
+		if [ "$waited" -ge "$NTP_WAIT" ]; then
+			log "no answer from $NTP_SERVERS in $NTP_WAIT s, going on; the clock says $(date -u)"
+			return 0
+		fi
+		sleep 1
+		waited=$((waited + 1))
+	done
+}
+
+stop() {
+	killall ntpd 2>/dev/null
+	rm -f "$SYNCED"
+}
+
+case "$1" in
+start)
+	start
+	;;
+stop)
+	stop
+	;;
+restart|reload|force-reload)
+	stop
+	sleep 1
+	start
+	;;
+status)
+	pidof ntpd >/dev/null || { echo "ntpd is not running"; exit 3; }
+	if [ -e "$SYNCED" ]; then
+		echo "ntpd is running, clock synced"
+	else
+		echo "ntpd is running, clock not synced yet"
+	fi
+	;;
+*)
+	echo "Usage: $0 {start|stop|restart|status}" >&2
+	exit 3
+	;;
+esac

@@ -1,0 +1,8 @@
+# Sourced by /etc/init.d/bootmisc.sh, which at boot moves the clock forward to
+# the time in TIMESTAMP_FILE, and by save-rtc.sh, which writes the time there at
+# shutdown. On /data, both slots share it, and a sync (hockey-ntp-synced) saves
+# it too, so it survives a power cut. Until the first sync there is no such
+# file, and the default, /etc/timestamp, is used.
+if [ -s /data/hockey/timestamp ]; then
+	TIMESTAMP_FILE=/data/hockey/timestamp
+fi
