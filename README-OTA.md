@@ -114,6 +114,8 @@ factory reflash.
 - `/data/hockey/update-count` is written by the placeholder post-install
   script, `update-counter.lua` (see [section 7](#7-building-and-deploying-an-update)).
 - `/data/hockey/timestamp` is the last known time, see [The clock](#the-clock).
+- `/data/hockey/tls/device.pem` is the board's own key and certificate for hawkBit
+  (see [Logging in to hawkBit](#logging-in-to-hawkbit)). Only root can read it.
 
 ## 3. Boot flow and rollback
 
@@ -268,11 +270,9 @@ about what that does to boards in the field).
 To keep them elsewhere, set `HOCKEY_KEYS_DIR` in `local.conf`. The
 `hockey-ota-keys` recipe, which puts `ca.cert.pem` and the AES key in the
 image, and the bundle recipes stop with an error if a key is missing.
-`hockey-ota-keys` and `hockey-ota-base` (which holds the hawkBit token) set
-`SSTATE_SKIP_CREATION = "1"`, and meta-swupdate's class does the same for the
-bundles' `do_swuimage`, so the keys and token never land in the shared sstate
-cache. The task signatures, whose `.siginfo` files do go there, hold only the
-token's SHA-256 (`vardepvalue` in `hockey-ota-base`).
+`hockey-ota-keys` sets `SSTATE_SKIP_CREATION = "1"`, and meta-swupdate's class
+does the same for the bundles' `do_swuimage`, so the keys never land in the shared
+sstate cache.
 
 ### `local.conf`
 
@@ -289,7 +289,6 @@ HOCKEY_OTA_VERSION = "0.1.0"
 # HOCKEY_HAWKBIT_URL unset for local installs only.
 HOCKEY_HAWKBIT_URL = "https://10.0.0.1"
 HOCKEY_HAWKBIT_TENANT = "DEFAULT"
-HOCKEY_HAWKBIT_GATEWAY_TOKEN = "<gateway token>"
 HOCKEY_HAWKBIT_POLLDELAY = "300"
 # For a server certificate from a private CA: its CA certificate, on the
 # build host (in the dev container, so keep it inside this repo). It is
@@ -299,20 +298,27 @@ HOCKEY_HAWKBIT_CAFILE = "${HOCKEY_KEYS_DIR}/hawkbit-ca.pem"
 #HOCKEY_HAWKBIT_NOCHECKCERT = "1"
 ```
 
-The URL, tenant, gateway token and CA certificate come from the server's setup
+The URL, tenant and CA certificate come from the server's setup
 (`./hawkbit.sh local-conf` and `./hawkbit.sh ca-cert`): see
 [bbb-fwu-server](https://github.com/ruvi-d/bbb-fwu-server). With that server the
-URL must be `https://`: its HTTP port only redirects, and SWUpdate does not send
-the token on to another port.
+URL must be `https://`: its HTTP port only redirects.
 
 `hockey-boot-ok` confirms an update without contacting the server, so an update
 with a wrong URL or CA certificate is not rolled back. Try such a change on one
 board first.
 
-`local.conf` is not tracked, so the token stays out of git. It does end up in
-`/etc/swupdate.cfg` (mode 0600) in the image and in the bundles, which is why
-the bundles are encrypted. Each device identifies itself to hawkBit as
+Each device identifies itself to hawkBit as
 `bbb-<eth0 MAC address without colons>`, for example `bbb-a0f6fd123456`.
+
+### Logging in to hawkBit
+
+SWUpdate shows the server a certificate that only this
+board has. It can't be in the image, which is the same for all boards. The server's
+`./hawkbit.sh enroll <board's IP address>` makes it, over SSH, in
+`/data/hockey/tls/device.pem`: the key, made on the board, and the certificate.
+
+- Enroll a board after every factory install, which wipes `/data`. Until then SWUpdate
+  can't poll, but retries at every polling time, and local installs work.
 
 ## 5. Building
 
@@ -386,6 +392,9 @@ On the first boot (serial console, 115200 baud):
 - `hockey-ota: booting slot a (mmc 1:2)`.
 - `hockey-grow-data` grows `/data`.
 
+Then enroll the board, so that it can log in to hawkBit
+([Logging in to hawkBit](#logging-in-to-hawkbit)).
+
 Check from the board (`root`, no password):
 
 ```sh
@@ -424,7 +433,8 @@ cpio -it < hockey-update-os-beaglebone-yocto.swu
 
 lists `sw-description` and `sw-description.sig` (the CMS signature) first,
 then `hockey-ota-image-beaglebone-yocto.rootfs.ext4.zst`, the bootloader files
-(`hockey-update-full` only) and `update-counter.lua`. All but the signature are
+(`hockey-update-full` only) and
+`update-counter.lua`. All but the signature are
 encrypted. To look inside, extract the bundle into an empty folder, decrypt
 `sw-description` with the build key, and check the signature, which covers
 the decrypted text:
@@ -557,7 +567,7 @@ of that board with bbb-flasher.
 | | Protects against | How |
 |---|---|---|
 | Signature | Installing a bundle not built by you, or one modified after the build | `sw-description` is signed with CMS (`signing.key.pem`); the device checks it against `ca.cert.pem`. `sw-description` holds the SHA-256 of every file in the bundle, so the files are covered too. |
-| Encryption | Reading the bundle's contents (root filesystem, token, scripts) while it is stored on the server or in transit | AES-256-CBC with one key, and a new IV for each file. `sw-description` is encrypted too. |
+| Encryption | Reading the bundle's contents (root filesystem, scripts) while it is stored on the server or in transit | AES-256-CBC with one key, and a new IV for each file. `sw-description` is encrypted too. |
 
 Limitations:
 
@@ -617,7 +627,9 @@ console.
 | A bootloader update was skipped | It was the same as what is on the boot partition (`install-if-different`). Compare `/run/sw-versions` with `sha256sum` of the deployed files. |
 | The clock is wrong | `/etc/init.d/hockey-ntp status`, and `hockey-ntp:` in syslog. The board needs DNS and UDP port 123 to a server in `/etc/default/hockey-ntp`. |
 | SWUpdate logs a certificate error, and the board does not poll | First check `date` on the board (see "The clock is wrong"). Then check the server from the board: `openssl s_client -connect 10.0.0.1:443 -CAfile /etc/swupdate/hawkbit-ca.pem -verify_ip 10.0.0.1 </dev/null` must end with `Verify return code: 0 (ok)`. If not, the image has another CA, or the server's certificate has expired or is for another address. |
-| hawkBit shows the action still running after the reboot | SWUpdate reports at its next start from `ustate`. Check that it runs in suricatta mode (`ps`), the URL, token and certificate in `/etc/swupdate.cfg`, and syslog for HTTP errors. |
+| The board does not poll, and SWUpdate logs a problem with the local certificate | There is no `/data/hockey/tls/device.pem`, for example after a reflash: enroll the board. |
+| The board does not poll, and SWUpdate logs HTTP 400, 401 or 403 | 400: the certificate is not from this server's device CA. 401: it is for another controller ID. 403: it was revoked. Enroll the board again. |
+| hawkBit shows the action still running after the reboot | SWUpdate reports at its next start from `ustate`. Check that it runs in suricatta mode (`ps`), the URL and certificates in `/etc/swupdate.cfg`, and syslog for HTTP errors. |
 | Board does not boot at all after `hockey-update-full` | Bootloader broken: reflash with bbb-flasher ([section 8](#8-the-u-boot-update-option)). |
 
 Reading and changing the environment:

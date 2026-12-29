@@ -31,7 +31,7 @@ SWUPDATE_WEBSERVER_ARGS=""
 
 # Poll hawkBit if /etc/swupdate.cfg has a suricatta section (it has one when
 # HOCKEY_HAWKBIT_URL was set at build time). The controller ID is
-# bbb-<eth0 MAC without colons>. Server, tenant and token are in swupdate.cfg.
+# bbb-<eth0 MAC without colons>. Server, tenant and certificates are in swupdate.cfg.
 # SWUpdate reads the update state to report (ustate) from the U-Boot
 # environment itself.
 if grep -q '^suricatta' /etc/swupdate.cfg 2>/dev/null; then

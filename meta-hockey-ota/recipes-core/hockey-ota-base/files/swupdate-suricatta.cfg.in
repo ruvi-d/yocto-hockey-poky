@@ -1,17 +1,21 @@
 
 /* hawkBit server (HOCKEY_HAWKBIT_*). The controller ID (-i) is set on the
  * command line, from the MAC address. hockey-ota-base fills in or drops
- * the TLS lines.
+ * the cafile and nocheckcert lines.
+ *
+ * sslkey, sslcert: the device's own key and certificate, in one file, made by the
+ * server's "hawkbit.sh enroll". On /data, so both slots use it and updates leave it.
  */
 suricatta :
 {
 	url = "@URL@";
 	tenant = "@TENANT@";
-	gatewaytoken = "@GATEWAYTOKEN@";
 	polldelay = @POLLDELAY@;
 	max_artifacts = 1;
 	retry = 4;
 	retrywait = 200;
 	@CAFILE@
+	sslkey = "/data/hockey/tls/device.pem";
+	sslcert = "/data/hockey/tls/device.pem";
 	@NOCHECKCERT@
 };
